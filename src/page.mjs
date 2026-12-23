@@ -1,5 +1,5 @@
 // The page, as small reusable pieces filled from content.mjs.
-import { app, claims, degree, form, jobs, roles, site, tools, topics } from './content.mjs';
+import { app, claims, degree, form, jobs, roles, shots, site, tools, topics } from './content.mjs';
 
 const each = (list, fn) => list.map(fn).join('\n');
 const span = (r) => `${r.from} to ${r.to}`;
@@ -9,11 +9,13 @@ const Button = (label, id) => `<button class="btn" id="${id}" type="button">${la
 const Link = (label, href, extra = '') => `<a class="btn ghost" href="${href}"${extra}>${label}</a>`;
 const Facts = (list) => `<ul class="facts">${each(list, ([k, v]) => `<li><b>${k}:</b> ${v}</li>`)}</ul>`;
 
-// Text beside a stage that the paper fills
+// Text beside a stage that the paper fills. On a phone the stage sits between the words and
+// the controls, so a button and what it changes are on screen together.
 const Split = ({ id, scene, title, lede, body, flip, stage = '' }) => `
 <section class="split${flip ? ' flip' : ''}" id="${id}" data-scene="${scene}">
-  <div class="copy"><h2>${title}</h2><p class="lede">${lede}</p>${body}</div>
+  <div class="copy"><h2>${title}</h2><p class="lede">${lede}</p></div>
   <div class="stage-wrap"><div class="stage">${stage}</div></div>
+  <div class="more">${body}</div>
 </section>`;
 
 const Head = () => {
@@ -24,9 +26,10 @@ const Head = () => {
     worksFor: { '@type': 'Organization', name: 'StackPro' },
     address: { '@type': 'PostalAddress', addressLocality: 'Bengaluru', addressRegion: 'Karnataka', addressCountry: 'IN' },
     email: `mailto:${site.email}`, image: `${site.url}/og-image.jpg`,
-    knowsAbout: tools.flatMap(([, v]) => v.split(', ')), sameAs: [site.github, site.linkedin, site.app],
+    knowsAbout: tools.flatMap(([, v]) => v.split(', ')), sameAs: [site.github, site.linkedin],
+    alumniOf: { '@type': 'CollegeOrUniversity', name: 'Acharya Institute of Technology' },
   };
-  const og = { type: 'website', title: full, description: about, image: `${site.url}/og-image.jpg`, 'image:width': 1200, 'image:height': 630, url: site.url, site_name: site.name };
+  const og = { type: 'website', title: full, description: about, image: `${site.url}/og-image.jpg`, 'image:width': 1200, 'image:height': 630, 'image:alt': 'The name Prashant spelled out in small slips of coloured paper', url: site.url, site_name: site.name };
   return `
 <title>${full}</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -67,7 +70,8 @@ const Hero = () => `
 </section>`;
 
 const Sheet = () => `<div class="sheet" aria-hidden="true"><p>Claim form <span>made up</span></p>
-  <dl>${each(form, ([k, v, fixed]) => `<div${fixed ? ' class="off"' : ''}><dt>${k}</dt><dd>${v}</dd>${fixed ? `<dd class="fixed">${fixed}</dd>` : ''}</div>`)}</dl></div>`;
+  <dl>${each(form, ([k, v, fixed]) => `<div${fixed ? ' class="off"' : ''}><dt>${k}</dt><dd>${v}</dd>${fixed ? `<dd class="fixed">${fixed}</dd>` : ''}</div>`)}</dl>
+  <svg class="pen" viewBox="0 0 48 48"><path class="nib" d="M2 46 6 33 15 42Z"/><path class="barrel" d="M6 33 35 4q3-3 6 0l3 3q3 3 0 6L15 42Z"/><path class="cap" d="M29 10 35 4q3-3 6 0l3 3q3 3 0 6l-6 6Z"/></svg></div>`;
 
 const Work = () => Split({
   id: 'work', scene: 'pile', stage: Sheet(), title: 'We checked every field by hand. Now AI does it.',
@@ -84,8 +88,9 @@ const Timeline = () => Split({
 
 const App = () => Split({
   id: 'app', scene: 'brief', title: 'A long article, in three points.',
-  lede: 'Bharat Briefs is my own news app. It reads articles from many sources and turns each one into a three-point summary, in several languages.',
+  lede: 'Bharat Briefs is my own news app. It reads articles from many sources and turns each one into a three-point summary, in English, Hindi, Kannada, Tamil and Telugu.',
   body: `<div class="row"><button class="btn" id="shrink" type="button" aria-pressed="false">Shrink the article</button>${Link('Get it on Google Play', site.app)}</div>
+    <ul class="shots">${each(shots, ([f, t, alt]) => `<li><img src="/app-${f}.webp" width="460" height="600" loading="lazy" decoding="async" alt="${alt}"><span>${t}</span></li>`)}</ul>
     ${Facts(app)}<p class="also"><b>Also mine: AllExamsPYQ.</b> Past exam papers with bookmarks and analytics for each topic. React Native, Django REST, PostgreSQL, Docker and AWS.</p>`,
 });
 
@@ -108,7 +113,7 @@ const Contact = () => Split({
   id: 'contact', scene: 'plane', title: 'Send me a note.',
   lede: 'Fill in the blanks. I read everything and reply within a day.',
   body: `<form id="note" novalidate>
-    <input type="text" name="_hp" tabindex="-1" autocomplete="off" aria-hidden="true" hidden>
+    <label hidden>Leave this empty <input type="text" name="_hp" tabindex="-1" autocomplete="off"></label>
     <div class="letter">
       <p>Hi Prashant, I'm ${Blank('name', 'your name', 'autocomplete="name" maxlength="80"')}</p>
       <fieldset><legend>and I'm writing about</legend>${each(topics, (t, k) => `<label class="slip"><input type="radio" name="topic" value="${t}"${k ? '' : ' checked'}><span>${t}</span></label>`)}</fieldset>
@@ -150,10 +155,33 @@ ${csp ? `<meta http-equiv="Content-Security-Policy" content="${csp}">` : ''}${He
 <a class="skip" href="#work">Skip to content</a>
 <canvas id="desk" aria-hidden="true"></canvas>
 <header class="top"><a class="mark" href="#top">${site.name}</a>
-<nav aria-label="Primary">${each(['Work', 'Timeline', 'App', 'About', 'Contact'], (t) => `<a href="#${t.toLowerCase()}">${t}</a>`)}<span class="marker"></span></nav><button id="go" type="button" aria-haspopup="dialog"><span class="hint-touch">Menu</span><span class="hint">Go to <kbd>/</kbd></span></button></header>
+<nav aria-label="Primary">${each(['Work', 'Timeline', 'App', 'About', 'Contact'], (t) => `<a href="#${t.toLowerCase()}">${t}</a>`)}<span class="marker"></span></nav><button id="pause" type="button" aria-pressed="false" aria-label="Pause the moving paper" title="Pause the moving paper"></button><button id="go" type="button" aria-haspopup="dialog"><span class="hint-touch">Menu</span><span class="hint">Go to <kbd>/</kbd></span></button></header>
 <main>${Hero()}${Work()}${Timeline()}${App()}${About()}${Contact()}</main>
 ${Footer()}${Jump()}
 <script>${js}</script>
+</body>
+</html>
+`;
+
+// Any address that does not exist
+export const lost = ({ css, csp }) => `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="${csp}">
+<title>Page not found | ${site.name}</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0d3b34">
+<link rel="icon" href="/icon.svg?v=2" type="image/svg+xml">
+<style>${css}</style>
+</head>
+<body>
+<main class="lost">
+  <h1>This slip isn't in the pile.</h1>
+  <p class="lede">There is no page at this address. Everything I've made is on the front page.</p>
+  <div class="row"><a class="btn" href="/">See my work</a>${Link('Get in touch', '/#contact')}</div>
+</main>
 </body>
 </html>
 `;

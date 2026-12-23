@@ -4,7 +4,7 @@
 import { createHash } from 'node:crypto';
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { jobs, site } from './src/content.mjs';
-import { page } from './src/page.mjs';
+import { lost, page } from './src/page.mjs';
 
 try { process.loadEnvFile('.env.local'); } catch { /* optional, for local builds */ }
 const mail = Object.fromEntries(['SERVICE_ID', 'TEMPLATE_ID', 'PUBLIC_KEY'].map((k) => [k, process.env[`REACT_APP_EMAILJS_${k}`] || '']));
@@ -24,12 +24,16 @@ await rm('build', { recursive: true, force: true });
 await mkdir('build');
 await cp('public', 'build', { recursive: true });
 await writeFile('build/index.html', page({ css, js, csp }));
+await writeFile('build/404.html', lost({ css, csp }));
 
 if (process.argv.includes('--single')) {
   const uri = async (f, type) => `data:${type};base64,${(await readFile(f)).toString('base64')}`;
+  const shots = {};
+  for (const n of ['brief', 'languages', 'discussions']) shots[`/app-${n}.webp`] = await uri(`public/app-${n}.webp`, 'image/webp');
   await writeFile('build/preview.html', page({ css, js })
     .replace(/<link rel="(?!stylesheet)[^>]*>\s*/g, '')
     .replaceAll('/fonts/anek-latin.woff2', await uri('public/fonts/anek-latin.woff2', 'font/woff2'))
+    .replace(/\/app-\w+\.webp/g, (f) => shots[f])
     .replaceAll('/prashant.webp', await uri('public/prashant.webp', 'image/webp'))
     .replaceAll(`href="${site.resume}"`, `href="${site.url}${site.resume}"`).replaceAll(' download>', '>'));
 }

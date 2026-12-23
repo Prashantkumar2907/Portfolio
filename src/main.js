@@ -7,7 +7,7 @@ $('[data-days]').textContent = `That makes ${desk.N.toLocaleString('en')} so far
 
 /* Which scene the paper plays, and which section the menu marks */
 const hero = $('.hero');
-const places = $$('[data-scene]').map((el) => ({ el, scene: el.dataset.scene, stage: $('.stage', el), words: $('.copy, .hero-copy', el) }));
+const places = $$('[data-scene]').map((el) => ({ el, scene: el.dataset.scene, stage: $('.stage', el), words: $$('.copy, .more, .hero-copy', el) }));
 const play = (id, scene) => { places.find((p) => p.el.id === id).scene = scene; pick(); };
 const links = $$('.top nav a'), marker = $('.marker');
 let marked;
@@ -29,6 +29,7 @@ function pick() {
   }
   desk.wake();
 }
+let paused = false;
 
 /* My name opens to show who is behind it */
 const who = $('#who');
@@ -74,41 +75,93 @@ const legs = {
   fix: ['AI checks every field on the form.', 'It finds something wrong.', 'It corrects what it can.', 'The claim goes out.'],
   person: ['AI checks every field on the form.', "It isn't sure about this one.", 'A person takes a look.', 'The claim goes out.'],
 };
-let way = 'person', clock = 0;
+const pen = $('.pen'), blank = $('.fixed', rows.at(-1)), asks = blank.textContent;
+let way = 'person', clock = 0, told = false;
 const later = (fn, ms) => { clock = setTimeout(fn, ms); };
 const story = (ai) => {
+  told = true;
   clearTimeout(clock);
   byHand.setAttribute('aria-pressed', !ai); byAi.setAttribute('aria-pressed', ai);
+  sheet.getAnimations({ subtree: true }).forEach((a) => { if (a.playState === 'paused') a.cancel(); });
   sheet.className = 'sheet';
-  rows.forEach((r) => r.classList.remove('now', 'ok'));
+  blank.textContent = ai ? asks : 'Missing';
+  rows.forEach((r) => r.classList.remove('now', 'ok', 'bad', 'mend'));
 };
-function hand(then) {
+// The pen's tip goes to a spot on a row, in the sheet's own measure
+const point = (row, x, ms, y = .78) => {
+  pen.style.transitionDuration = `${ms}ms, .25s`;
+  pen.style.transform = `translate(${x}px, ${row.offsetTop + row.offsetHeight * y}px)`;
+};
+const mend = (row) => { row.classList.remove('bad'); row.classList.add('mend'); };
+function hand(then, again) {
   story(false);
+  sheet.classList.add('hand'); if (again) sheet.classList.add('fresh');
   play('work', 'pile');
   said.textContent = 'By hand, someone reads one field, then the next, then the next.';
+  // Read along the value, stop at anything wrong, then tick it off
   const next = (k) => {
-    rows[k - 1]?.classList.replace('now', 'ok');
-    if (k < rows.length) { rows[k].classList.add('now'); later(() => next(k + 1), 800); } else later(then || (() => hand()), 1300);
+    const row = rows[k];
+    if (!row) {
+      later(then || (() => { sheet.classList.add('done'); later(() => hand(null, true), 700); }), 1100);
+      return;
+    }
+    const value = $('dd', row), from = value.offsetLeft, len = value.offsetWidth, read = len ? 240 + len * 2.6 : 500;
+    const tick = () => { point(row, row.offsetWidth - 14, 200, .62); later(() => { row.classList.replace('now', 'ok'); later(() => next(k + 1), 190); }, 170); };
+    point(row, from, 240);
+    later(() => {
+      row.style.setProperty('--read', `${read}ms`); row.classList.add('now');
+      point(row, from + (len || 70), read);
+      later(() => {
+        if (!row.classList.contains('off')) { tick(); return; }
+        row.classList.add('bad');
+        if (len) point(row, from + len * .55, 200); // back to the letter that is wrong
+        later(() => { mend(row); later(tick, 380); }, 650);
+      }, read);
+    }, 240);
   };
-  later(() => next(0), 500);
+  point(rows[0], rows[0].offsetWidth * .7, 0, -.4);
+  later(() => next(0), again ? 650 : 500);
 }
 function ai() {
   const again = places.find((p) => p.el.id === 'work').scene === 'claims';
   story(true);
   way = way === 'fix' ? 'person' : 'fix';
   const send = () => {
+    // it shrinks into the tray as one more small paper
+    sheet.style.setProperty('--up', `${-.34 * sheet.parentElement.offsetHeight}px`);
     sheet.classList.add('gone'); play('work', 'claims');
     later(() => desk.send(way, (w, leg) => { said.textContent = legs[w][leg] || 'These are made-up claims. Press With AI to send another.'; }), again ? 0 : 650);
   };
   if (again) { send(); return; }
-  said.textContent = 'With AI, every field is checked together. It corrects a letter O to a zero, and sends the blank to a person.';
+  said.textContent = 'With AI, every field is checked at once. The wrong ones turn red and get corrected, and the blank goes to a person.';
   // a beat, so the form is seen as it came in
-  later(() => { sheet.classList.add('scan'); later(send, 4200); }, 700);
+  const wrong = rows.filter((r) => r.classList.contains('off'));
+  const fix = (k) => {
+    if (!wrong[k]) { later(send, 1300); return; }
+    mend(wrong[k]); wrong[k].classList.add('ok');
+    later(() => fix(k + 1), 550);
+  };
+  // As the line passes a field it is right (a tick) or wrong (red)
+  const check = (k) => {
+    if (!rows[k]) { later(() => fix(0), 900); return; }
+    rows[k].classList.add(wrong.includes(rows[k]) ? 'bad' : 'ok');
+    later(() => check(k + 1), 190);
+  };
+  later(() => { sheet.classList.add('scan'); later(() => check(0), 330); }, 700);
 }
 byHand.onclick = () => hand();
 byAi.onclick = ai;
 // Tell it once, the first time it is in view
-new IntersectionObserver(([e], o) => { if (e.isIntersecting) { o.disconnect(); hand(ai); } }, { threshold: .5 }).observe(sheet);
+new IntersectionObserver(([e], o) => { if (e.isIntersecting && !paused) { o.disconnect(); if (!told) hand(ai); } }, { threshold: .5 }).observe(sheet);
+
+/* One button stops everything that moves by itself, and starts it again */
+$('#pause').onclick = (e) => {
+  paused = !paused;
+  e.currentTarget.setAttribute('aria-pressed', paused);
+  desk.pause(paused);
+  if (paused) { clearTimeout(clock); sheet.getAnimations({ subtree: true }).forEach((a) => a.pause()); }
+  else if (told && !sheet.classList.contains('gone')) { if (byAi.getAttribute('aria-pressed') === 'true') ai(); else hand(); }
+};
 
 /* Point at a platform to find its days, or at a day to find its platform */
 const jobs = $$('[data-job]');

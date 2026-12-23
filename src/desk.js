@@ -3,7 +3,9 @@
 const desk = (() => {
   const canvas = document.getElementById('desk');
   const ctx = canvas.getContext('2d');
-  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  // Nothing moves for a visitor who asked their device for less motion, or who pressed pause
+  const less = matchMedia('(prefers-reduced-motion: reduce)');
+  const still = { paused: false, get matches() { return less.matches || this.paused; } };
   const css = getComputedStyle(document.documentElement);
   const C = Object.fromEntries(['desk', 'line', 'white', 'pink', 'sky', 'canary', 'stamp', 'soft', 'ink']
     .map((k) => [k, css.getPropertyValue(`--${k}`).trim()]));
@@ -54,7 +56,7 @@ const desk = (() => {
 
   let W = 0, H = 0, dpr = 1;
   let stage = null, scene = '', box = { x: 0, y: 0, w: 0, h: 0 };
-  let quiet = null, onDay = null, tip = null;
+  let quiet = [], onDay = null, tip = null;
   let wave = -1, from = null, bob = 0;
   let focus = -1, short = false, plane = 0, screen = 0, claim = null, onClaim = null;
   let last = 0, asleep = true, resting = 0;
@@ -93,8 +95,8 @@ const desk = (() => {
     for (let extra = best.count - n; extra > 0; extra--) {
       best.spans.reduce((t, s) => (s.k > 1 && (s.k - 1) / s.len > (t.k - 1) / t.len ? s : t), { k: 1, len: 1 }).k--;
     }
-    const pts = best.spans.flatMap(({ a, y, len, k }) => Array.from({ length: k }, (_, j) => (
-      [k === 1 ? a + len / 2 : a + lo / 2 + j * (len - lo) / (k - 1), y])));
+    // Each slip is cut to its share of the stretch, so strokes come out solid.
+    const pts = best.spans.flatMap(({ a, y, len, k }) => Array.from({ length: k }, (_, j) => [a + (j + .5) * len / k, y, len / k]));
     while (pts.length && pts.length < n) pts.push(pts[pts.length * rnd() | 0]);
     return { pts, size: lo };
   }
@@ -129,7 +131,7 @@ const desk = (() => {
         const squash = space / total;
         let y = 0;
         fit.forEach((f, k) => {
-          const sy = scale[k] * Math.min(2.3, squash);
+          const sy = scale[k] * Math.min(3, squash);
           y += f.a * sy;
           if (k) split = y - f.a * sy - gap / 2;
           g.save(); g.beginPath(); g.rect(0, y - f.a * sy, mw, f.a * sy); g.clip(); // crop the overshoot of the S
@@ -141,8 +143,8 @@ const desk = (() => {
       const line = (p) => (p[1] > split ? 1e5 : 0);
       pts.sort((p, q) => line(p) + p[0] - line(q) - q[0]);
       slips.forEach((s, k) => {
-        const [x, y] = pts[k] || [w / 2, h / 2];
-        put(s, x, y + h * .04, size * 1.06, size * 1.2, (s.a - .5) * .2);
+        const [x, y, sw] = pts[k] || [w / 2, h / 2, size];
+        put(s, x, y + h * .04, sw * 1.04, size * 1.2, (s.a - .5) * .2);
       });
     },
 
@@ -224,8 +226,8 @@ const desk = (() => {
           g.beginPath(); poly.forEach(([x, y]) => g.lineTo(x * k, y * k)); g.fill();
         }, k, k, n);
         slips.slice(from, from + n).forEach((s, j) => {
-          const [x, y] = pts[j] || [0, 0];
-          put(s, X + x, Y + y, size * 1.08, size * 1.2, (s.a - .5) * .16);
+          const [x, y, sw] = pts[j] || [0, 0, size];
+          put(s, X + x, Y + y, sw * 1.06, size * 1.2, (s.a - .5) * .16);
           if (q === 0) s.to = .5;
         });
         from += n;
@@ -356,7 +358,8 @@ const desk = (() => {
     const pull = !still.matches;
     if (wave >= 0) { wave += dt * W * .75; busy++; if (wave > W + 100) wave = -1; }
     if (scene === 'plane' && seen && pull) { bob += dt; busy++; }
-    const q = quiet && quiet.getBoundingClientRect();
+    const words = quiet.map((el) => el.getBoundingClientRect());
+    const over = (s) => words.some((q) => s.x > q.left - 8 && s.x < q.right + 8 && s.y > q.top - 8 && s.y < q.bottom);
     for (const s of slips) {
       if (s.wait > 0) { s.wait -= dt; busy++; } else {
         if (s.lane && scene === 'claims') {
@@ -396,22 +399,22 @@ const desk = (() => {
       let lift = 0;
       if (wave >= 0 && scene === 'name') { const near = 1 - Math.abs(s.x - wave) / 90; if (near > 0) lift = near * near * (3 - 2 * near) * 15; }
       if (scene === 'plane') lift = Math.sin(bob * 1.5) * 7;
-      paper(s.ink, s.x, s.y - lift, s.w * (scene === 'name' ? 1 + lift * .018 : 1), s.h, s.r + calm * (s.b - .5) * 5, q && s.x > q.left - 8 && s.x < q.right + 8 && s.y > q.top - 8 && s.y < q.bottom ? s.o * .16 : s.o, 1 - calm + calm * turn, scene === 'claims' ? s.mark : 0);
+      paper(s.ink, s.x, s.y - lift, s.w * (scene === 'name' ? 1 + lift * .018 : 1), s.h, s.r + calm * (s.b - .5) * 5, over(s) ? s.o * .16 : s.o, 1 - calm + calm * turn, scene === 'claims' ? s.mark : 0);
     }
     flat();
 
     if (scene === 'claims' && seen) {
       if (claim) {
-        claim.t += dt * (still.matches ? 1 : .19);
+        claim.t += dt * (less.matches || claim.asked ? 1 : still.paused ? 0 : .19);
         const p = along(claim.way, claim.t), leg = claim.t >= 1 ? 9 : p.leg;
         if (leg !== claim.leg) { claim.leg = leg; onClaim?.(claim.way, leg); }
-        const big = Math.min(88, box.w * .17);
-        if (claim.t < 1) paper('white', box.x + p.x * box.w, box.y + p.y * box.h, big, big * 1.33, (1 - claim.t) * -.3, 1, 1, marked(claim.way, p.leg));
+        const u = Math.min(1, box.w / 520); // the same small paper as every other claim
+        if (claim.t < 1) paper('white', box.x + p.x * box.w, box.y + p.y * box.h, 20 * u, 27 * u, Math.sin(claim.t * 9) * .25 * (1 - claim.t), 1, 1, marked(claim.way, p.leg));
         else { // the stack takes the weight
           if (pull) slips.forEach((s) => { const far = Math.abs(s.x - box.x - box.w / 2); if (!s.lane && s.ty > box.h * .7 && far < 150) s.vy += (1 - far / 150) * (260 + s.a * 160); });
           claim = null;
         }
-        flat(); busy++;
+        flat(); if (!claim || claim.asked || !still.paused) busy++;
       }
       const now = claim && along(claim.way, claim.t);
       [['check', 'Check'], ['fix', 'Fix'], ['person', 'Ask a person'], ['submit', 'Submit']].forEach(([k, label]) => (
@@ -461,10 +464,11 @@ const desk = (() => {
     // Slips peel away from the pointer, nearest first
     peel(x, y) { from = x === undefined ? null : { x, y }; },
     ripple() { if (!still.matches && scene === 'name') { wave = 0; wake(); } },
+    pause(v) { still.paused = v; wave = -1; if (v) layout(); wake(); },
     set ondayhover(fn) { onDay = fn; },
     point(k) { focus = k; wake(); },
     shorten(v) { short = v; if (scene === 'brief') layout(); },
-    send(way, cb) { claim = { t: 0, way, leg: -1 }; onClaim = cb; wake(); },
+    send(way, cb) { claim = { t: 0, way, leg: -1, asked: still.paused }; onClaim = cb; wake(); },
     fly() {
       if (still.matches) return;
       const t0 = performance.now();

@@ -35,9 +35,9 @@ export const claims = [
   ['Care in production', 'I fixed a critical issue the same day, tightened security and built the monitoring.'],
 ];
 
-// A made-up claim form. The first value has a letter O where a zero belongs; the last is blank.
+// A made-up claim form. The name is misspelt, the ID has a letter where a number belongs, and the last is blank.
 export const form = [
-  ['Claim number', 'CL-20O4', 'CL-2004'], ['Patient', 'A. Sample'], ['Member ID', 'ABC 123 456'],
+  ['Claim number', 'CL-2004'], ['Patient', 'A. Smaple', 'A. Sample'], ['Member ID', 'ABC 12E 456', 'ABC 123 456'],
   ['Visit date', '4 March 2026'], ['Reason', 'Check-up'], ['Signed on', '', 'Ask a person'],
 ];
 
@@ -45,6 +45,13 @@ export const app = [
   ['Summaries', 'a language model pipeline turns long articles into short multilingual digests.'],
   ['Feeds', 'stories come sorted by category, with discussions and a trending list driven by what readers engage with.'],
   ['Built with', 'React Native, FastAPI, MongoDB and LLM APIs.'],
+];
+
+// Real screens from the Play Store listing
+export const shots = [
+  ['brief', 'One story, three points', 'A finance story in Bharat Briefs, cut down to three numbered points'],
+  ['languages', 'Five languages', 'The language choice in Bharat Briefs, with the same headline in English, Hindi and Tamil'],
+  ['discussions', 'Readers join in', 'A ranked list of trending discussions in Bharat Briefs'],
 ];
 
 export const tools = [
