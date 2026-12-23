@@ -6,14 +6,17 @@ article to three points and fold into a paper plane.
 
 Plain HTML, CSS and canvas. No dependencies.
 
-- `src/index.html` holds all the content, and it reads fine with JavaScript off
+- `src/content.mjs` holds every word, date and link. Edit here
+- `src/page.mjs` holds the reusable pieces that lay the words out
 - `src/style.css` holds the look
 - `src/desk.js` draws and moves the paper
-- `src/main.js` wires up the buttons, the menu and the contact form
+- `src/main.js` wires up the name panel, the go-to menu and the contact form
+- `build.mjs` puts it together and writes a security policy that allows only this page's own code
 
 ```
 npm start       # build and serve on http://localhost:3000
 npm run build   # build into /build
 ```
 
-The contact form uses EmailJS and reads the same `REACT_APP_EMAILJS_*` variables as before.
+The contact form uses EmailJS and reads the same `REACT_APP_EMAILJS_*` variables as before. If a note fails,
+open the page with `?check` and send one to see why.

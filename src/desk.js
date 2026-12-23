@@ -9,16 +9,11 @@ const desk = (() => {
     .map((k) => [k, css.getPropertyValue(`--${k}`).trim()]));
 
   // Which platform each day belongs to. Two months are shared, and those split in half.
-  const START = new Date(2024, 8, 1);
+  const day = (iso) => new Date(`${iso}T00:00`);
+  const JOBS = DATA.jobs.map((j) => ({ ...j, from: day(j.start) }));
+  const START = JOBS[0].from;
   const now = new Date();
   const N = Math.min(2000, Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - START) / 864e5) + 1);
-  const JOBS = [
-    { from: new Date(2024, 8, 1), ink: 'white', name: 'CyborgIntell' },
-    { from: new Date(2025, 1, 1), ink: 'pink', name: 'CaseX' },
-    { from: new Date(2025, 4, 16), ink: 'sky', name: 'SaiShiko' },
-    { from: new Date(2025, 7, 16), ink: 'white', name: 'CyborgIntell' },
-    { from: new Date(2026, 1, 1), ink: 'canary', name: 'DentalX' },
-  ];
 
   let seed = 7;
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -31,7 +26,7 @@ const desk = (() => {
     return {
       i, job, ink: JOBS[job].ink, day: d.getDate() - 1,
       row: (d.getFullYear() - 2024) * 12 + d.getMonth() - 8,
-      a: rnd(), b: rnd(), c: rnd(), k: 38 + rnd() * 46,
+      date: d, a: rnd(), b: rnd(), c: rnd(), k: 38 + rnd() * 46,
       x: 0, y: 0, r: 0, w: 12, h: 16, vx: 0, vy: 0, wait: 0, o: 1,
       tx: 0, ty: 0, tr: 0, tw: 12, th: 16, to: 1, mark: 0,
     };
@@ -59,6 +54,7 @@ const desk = (() => {
 
   let W = 0, H = 0, dpr = 1;
   let stage = null, scene = '', box = { x: 0, y: 0, w: 0, h: 0 };
+  let quiet = null, onDay = null, tip = null;
   let focus = -1, short = false, plane = 0, screen = 0, claim = null, onClaim = null;
   let last = 0, asleep = true, resting = 0;
   const mouse = { x: -999, y: -999, vx: 0, vy: 0 };
@@ -88,7 +84,7 @@ const desk = (() => {
       return { spans, count: spans.reduce((t, s) => t + s.k, 0) };
     };
     let lo = 1.5, hi = 80, best = at(lo);
-    for (let k = 0; k < 18; k++) {
+    for (let k = 0; k < 13; k++) {
       const mid = (lo + hi) / 2, got = at(mid);
       if (got.count >= n) { lo = mid; best = got; } else hi = mid;
     }
@@ -103,6 +99,18 @@ const desk = (() => {
   }
 
   const scenes = {
+    // The slips line the edge of the panel, in calendar order all the way round
+    frame(w, h) {
+      const p = 2 * (w + h), big = Math.max(11, Math.min(20, w * .016));
+      slips.forEach((s) => {
+        let d = (s.i / N) * p; const deep = (s.i % 3 - 1) * big * .42;
+        let x, y;
+        if (d < w) [x, y] = [d, deep]; else if ((d -= w) < h) [x, y] = [w - deep, d];
+        else if ((d -= h) < w) [x, y] = [w - d, h - deep]; else [x, y] = [deep, h - (d - w)];
+        put(s, x, y, big, big * 1.25, (s.a - .5) * 1.3);
+      });
+    },
+
     name(w, h) {
       const lines = h > w * .6 ? ['PRA', 'SHANT'] : ['PRASHANT'];
       let split = 1e9;
@@ -163,7 +171,7 @@ const desk = (() => {
       const cw = (w - left) / 31, ch = Math.min(h / ROWS, cw * 1.5);
       const top = (h - ch * ROWS) / 2;
       slips.forEach((s) => put(s, left + (s.day + .5) * cw, top + (s.row + .5) * ch, cw * .86, ch * .86));
-      scenes.years.grid = { left, ch, top };
+      scenes.years.grid = { left, cw, ch, top };
     },
 
     brief(w, h) {
@@ -300,7 +308,7 @@ const desk = (() => {
         const row = (j.from.getFullYear() - 2024) * 12 + j.from.getMonth() - 8;
         ctx.globalAlpha = focus < 0 || focus === k ? 1 : .35;
         ctx.fillStyle = C[j.ink];
-        ctx.fillText(j.name, box.x, box.y + g.top + (row + .5) * g.ch + px * .08);
+        ctx.fillText(j.client, box.x, box.y + g.top + (row + .5) * g.ch + px * .08);
         ctx.fillStyle = C.soft; ctx.font = font(Math.max(12, px * .82), 400);
         ctx.fillText(j.from.toLocaleDateString('en', { month: 'short', year: 'numeric' }), box.x, box.y + g.top + (row + .5) * g.ch + px * 1.15);
         ctx.font = font(px);
@@ -322,6 +330,7 @@ const desk = (() => {
     }
 
     const pull = !still.matches;
+    const q = quiet && quiet.getBoundingClientRect();
     for (const s of slips) {
       if (s.wait > 0) { s.wait -= dt; busy++; } else {
         if (s.lane && scene === 'claims') {
@@ -337,7 +346,7 @@ const desk = (() => {
         s.vx += (dx * s.k - s.vx * 2 * Math.sqrt(s.k) * .82) * dt;
         s.vy += (dy * s.k - s.vy * 2 * Math.sqrt(s.k) * .82) * dt;
         if (pull) { // the pointer is a draught
-          const mx = s.x - mouse.x, my = s.y - mouse.y, d2 = mx * mx + my * my, R = 90;
+          const mx = s.x - mouse.x, my = s.y - mouse.y, d2 = mx * mx + my * my, R = scene === 'years' ? 34 : 90;
           const speed = Math.hypot(mouse.vx, mouse.vy);
           if (d2 < R * R && speed > 1) {
             const f = (1 - Math.sqrt(d2) / R) * Math.min(speed, 40) * 46;
@@ -357,7 +366,7 @@ const desk = (() => {
       const v = Math.hypot(s.vx, s.vy);
       const turn = v > 60 ? Math.cos((s.x + s.y) * .014 + s.a * 6) : 1; // tumble while flying
       const calm = Math.min(1, v / 500);
-      paper(s.ink, s.x, s.y, s.w, s.h, s.r + calm * (s.b - .5) * 5, s.o, 1 - calm + calm * turn, scene === 'claims' ? s.mark : 0);
+      paper(s.ink, s.x, s.y, s.w, s.h, s.r + calm * (s.b - .5) * 5, q && s.x > q.left - 8 && s.x < q.right + 8 && s.y > q.top - 8 && s.y < q.bottom ? s.o * .16 : s.o, 1 - calm + calm * turn, scene === 'claims' ? s.mark : 0);
     }
     flat();
 
@@ -374,6 +383,19 @@ const desk = (() => {
       machine(P.check, 'Check'); machine(P.fix, 'Fix'); machine(P.person, 'Ask a person'); machine(P.submit, 'Submit');
     }
 
+    if (scene === 'years' && seen) {
+      const g = scenes.years.grid, col = Math.floor((mouse.x - box.x - g.left) / g.cw), row = Math.floor((mouse.y - box.y - g.top) / g.ch);
+      const s = col >= 0 && col < 31 && row >= 0 && slips.find((d) => d.row === row && d.day === col);
+      if (s !== tip) { tip = s; onDay?.(s ? s.job : -1); }
+      if (s) {
+        const text = s.date.toLocaleDateString('en', { day: 'numeric', month: 'long', year: 'numeric' });
+        ctx.font = font(16);
+        const w = ctx.measureText(text).width + 22, x = Math.min(mouse.x + 14, W - w - 8), y = mouse.y - 44;
+        ctx.fillStyle = C[s.ink]; ctx.fillRect(x, y, w, 32);
+        ctx.fillStyle = C.ink; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(text, x + 11, y + 17.500);
+      }
+    }
+
     mouse.vx *= .82; mouse.vy *= .82;
     resting = busy ? 0 : resting + 1;
     if (resting > 6 || (!seen && resting > 1)) { asleep = true; return; }
@@ -384,31 +406,30 @@ const desk = (() => {
   function resize() {
     dpr = Math.min(2, devicePixelRatio || 1);
     W = innerWidth; H = innerHeight;
-    if (canvas.width !== W * dpr | 0 || canvas.height !== H * dpr | 0) { canvas.width = W * dpr; canvas.height = H * dpr; }
+    if (canvas.width !== (W * dpr | 0) || canvas.height !== (H * dpr | 0)) { canvas.width = W * dpr; canvas.height = H * dpr; }
     measure(); wake();
   }
 
   return {
     N,
-    show(name, el) {
+    show(name, el, words) {
+      quiet = words;
       if (scene === name) return;
       const first = !scene;
       scene = name; stage = el; focus = -1;
       const r = el.getBoundingClientRect();
       box = { x: r.left, y: r.top, w: r.width, h: r.height };
-      if (first) slips.forEach((s) => { s.x = s.a * W; s.y = s.b * H; s.r = s.c * TAU; s.w = 22; s.h = 29; });
+      if (first) slips.forEach((s) => { s.x = s.a * W; s.y = box.y + (s.b * 1.15 - .1) * box.h; s.r = s.c * TAU; s.w = 20; s.h = 26; });
       layout();
-      if (first && !still.matches) slips.forEach((s) => { s.wait += .55; });
+      if (first && !still.matches) slips.forEach((s) => { s.wait += .2; });
     },
-    mess() {
+    // A gust from the middle, before the slips find their new places
+    burst() {
       if (still.matches) return;
-      slips.forEach((s) => {
-        const a = rnd() * TAU, f = 500 + rnd() * 1700;
-        s.vx += Math.cos(a) * f * 1.6; s.vy += Math.sin(a) * f; s.wait = 0; s.k = 9 + rnd() * 10;
-      });
-      setTimeout(() => slips.forEach((s) => { s.k = 38 + rnd() * 46; }), 1500);
-      wake();
+      const cx = box.x + box.w / 2, cy = box.y + box.h / 2;
+      slips.forEach((s) => { s.vx += (s.x - cx) * 3 + (s.a - .5) * 900; s.vy += (s.y - cy) * 5 + (s.b - .5) * 900; s.wait = 0; });
     },
+    set ondayhover(fn) { onDay = fn; },
     point(k) { focus = k; wake(); },
     shorten(v) { short = v; if (scene === 'brief') layout(); },
     send(way, cb) { claim = { t: 0, way, leg: -1 }; onClaim = cb; wake(); },

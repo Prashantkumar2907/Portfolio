@@ -1,25 +1,13 @@
 {
-  "short_name": "Prashant Kumar",
-  "name": "Prashant Kumar, Software Development Engineer II",
-  "icons": [
-    {
-      "src": "favicon.ico",
-      "sizes": "64x64 32x32 24x24 16x16",
-      "type": "image/x-icon"
-    },
-    {
-      "src": "icon-192.jpg",
-      "type": "image/jpeg",
-      "sizes": "192x192"
-    },
-    {
-      "src": "icon-512.jpg",
-      "type": "image/jpeg",
-      "sizes": "512x512"
-    }
-  ],
-  "start_url": ".",
-  "display": "standalone",
+  "name": "Prashant Kumar",
+  "short_name": "Prashant",
+  "start_url": "/",
+  "display": "browser",
   "theme_color": "#0d3b34",
-  "background_color": "#0d3b34"
+  "background_color": "#0d3b34",
+  "icons": [
+    { "src": "/icon.svg", "type": "image/svg+xml", "sizes": "any" },
+    { "src": "/icon-192.png", "type": "image/png", "sizes": "192x192" },
+    { "src": "/icon-512.png", "type": "image/png", "sizes": "512x512", "purpose": "any" }
+  ]
 }

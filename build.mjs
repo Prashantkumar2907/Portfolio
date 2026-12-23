@@ -1,41 +1,36 @@
 // Builds the site into /build with no dependencies.
 //   node build.mjs           the site, with CSS and JS inlined into index.html
-//   node build.mjs --single  one self-contained preview file, build/preview.html
+//   node build.mjs --single  also one self-contained preview file, build/preview.html
+import { createHash } from 'node:crypto';
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { jobs, site } from './src/content.mjs';
+import { page } from './src/page.mjs';
 
 try { process.loadEnvFile('.env.local'); } catch { /* optional, for local builds */ }
-
-const SITE = 'https://prashantk29.vercel.app';
-const env = process.env;
-const mail = {
-  service: env.REACT_APP_EMAILJS_SERVICE_ID || '',
-  template: env.REACT_APP_EMAILJS_TEMPLATE_ID || '',
-  key: env.REACT_APP_EMAILJS_PUBLIC_KEY || '',
-};
-if (!mail.service) console.warn('EmailJS settings not found: the contact form will open an email instead.');
+const mail = Object.fromEntries(['SERVICE_ID', 'TEMPLATE_ID', 'PUBLIC_KEY'].map((k) => [k, process.env[`REACT_APP_EMAILJS_${k}`] || '']));
+if (!mail.SERVICE_ID) console.warn('EmailJS settings not found: the contact form will offer an email instead.');
 
 const read = (f) => readFile(new URL(f, import.meta.url), 'utf8');
-const [html, css, desk, main] = await Promise.all(
-  ['src/index.html', 'src/style.css', 'src/desk.js', 'src/main.js'].map(read),
-);
+const css = await read('src/style.css');
+const data = { mail, email: site.email, jobs: jobs.map(({ client, ink, start }) => ({ client, ink, start })) };
+const js = `document.documentElement.classList.add('js');const DATA=${JSON.stringify(data)};\n${await read('src/desk.js')}\n${await read('src/main.js')}`;
 
-const page = html
-  .replace('/*css*/', () => css)
-  .replace('/*js*/', () => `const MAIL=${JSON.stringify(mail)};\n${desk}\n${main}`);
+// Only this exact script and stylesheet may run, and the page may only talk to EmailJS.
+const hash = (s) => `'sha256-${createHash('sha256').update(s).digest('base64')}'`;
+const csp = [`default-src 'none'`, `script-src ${hash(js)}`, `style-src ${hash(css)}`, `img-src 'self'`, `font-src 'self'`,
+  `manifest-src 'self'`, `connect-src 'self' https://api.emailjs.com`, `base-uri 'none'`, `form-action 'none'`].join('; ');
 
 await rm('build', { recursive: true, force: true });
 await mkdir('build');
 await cp('public', 'build', { recursive: true });
-await writeFile('build/index.html', page);
+await writeFile('build/index.html', page({ css, js, csp }));
 
 if (process.argv.includes('--single')) {
-  const b64 = async (f) => (await readFile(f)).toString('base64');
-  const font = await b64('public/fonts/anek-latin.woff2');
-  const photo = await b64('public/prashant.jpg');
-  await writeFile('build/preview.html', page
-    .replace(/<link[^>]+rel="(icon|manifest|preload|apple-touch-icon|canonical)"[^>]*>\s*/g, '')
-    .replaceAll('/fonts/anek-latin.woff2', `data:font/woff2;base64,${font}`)
-    .replaceAll('src="/prashant.jpg"', `src="data:image/jpeg;base64,${photo}"`)
-    .replaceAll('href="/Prashant_Resume.pdf"', `href="${SITE}/Prashant_Resume.pdf"`));
+  const uri = async (f, type) => `data:${type};base64,${(await readFile(f)).toString('base64')}`;
+  await writeFile('build/preview.html', page({ css, js })
+    .replace(/<link rel="(?!stylesheet)[^>]*>\s*/g, '')
+    .replaceAll('/fonts/anek-latin.woff2', await uri('public/fonts/anek-latin.woff2', 'font/woff2'))
+    .replaceAll('/prashant.webp', await uri('public/prashant.webp', 'image/webp'))
+    .replaceAll(`href="${site.resume}"`, `href="${site.url}${site.resume}"`).replaceAll(' download>', '>'));
 }
 console.log('Built.');
