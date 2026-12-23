@@ -21,11 +21,11 @@ export const degree = { title: 'B.E. Computer Science, Acharya Institute of Tech
 // Oldest first. `start` is the first day drawn in this colour; shared months are split in half.
 // No product, client or company names here beyond the employer.
 export const jobs = [
-  { label: 'Workflows', name: 'Workflow builders', ink: 'white', start: '2024-09-01', when: 'Sep 2024 to Jan 2025', text: 'Drag and connect screens with custom steps, plus shared components and dashboards.' },
-  { label: 'Reporting', name: 'A guided reporting app', ink: 'pink', start: '2025-02-01', when: 'Feb to May 2025', text: 'A step by step report by chat, with places on a map and files checked as they upload.' },
-  { label: 'Surveys', name: 'Surveys and analytics', ink: 'sky', start: '2025-05-16', when: 'May to Aug 2025', text: 'Built full stack in React and Django, with role-based sign-in, interactive dashboards and reports made in the background.' },
-  { label: 'ML tools', name: 'Machine learning tools', ink: 'white', start: '2025-08-16', when: 'Aug 2025 to Jan 2026', text: 'Led development of a platform that turns machine learning pipelines into apps people can use.' },
-  { label: 'AI agents', name: 'Agentic AI for paperwork', ink: 'canary', start: '2026-02-01', when: 'Feb 2026 to now', text: 'A team of AI agents that checks forms, from the database to the screen. It is the story above.' },
+  { label: 'Workflows', name: 'Enterprise workflow tools', ink: 'white', start: '2024-09-01', when: 'Sep 2024 to Jan 2025', text: 'Drag and connect screens with custom steps, plus shared components and dashboards.' },
+  { label: 'Reporting', name: 'Incident reporting platform', ink: 'pink', start: '2025-02-01', when: 'Feb to May 2025', text: 'A step by step report by chat, with places on a map and files checked as they upload.' },
+  { label: 'Surveys', name: 'Survey and analytics platform', ink: 'sky', start: '2025-05-16', when: 'May to Aug 2025', text: 'Built full stack in React and Django, with role-based sign-in, interactive dashboards and reports made in the background.' },
+  { label: 'ML pipelines', name: 'ML pipeline builder', ink: 'white', start: '2025-08-16', when: 'Aug 2025 to Jan 2026', text: 'Led development of a platform that turns machine learning pipelines into apps people can use.' },
+  { label: 'AI agents', name: 'AI agent orchestration', ink: 'canary', start: '2026-02-01', when: 'Feb 2026 to now', text: 'A team of AI agents that checks forms, from the database to the screen. It is the story above.' },
 ];
 
 export const claims = [

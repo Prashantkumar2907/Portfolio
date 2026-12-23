@@ -77,7 +77,7 @@ const Work = () => Split({
 });
 
 const Timeline = () => Split({
-  id: 'timeline', scene: 'years', flip: true, title: 'Five products, one slip a day.',
+  id: 'timeline', scene: 'years', flip: true, title: 'Five platforms, one slip a day.',
   lede: 'Each row is a month and each colour is a kind of work. <span class="hint">Point at any slip to see which day it was.</span>',
   body: `<ol class="jobs">${each(jobs, (j, k) => `<li data-job="${k}" class="${j.ink}"><h3>${j.name}</h3><p class="when">${j.when}</p><p>${j.text}</p></li>`)}</ol>`,
 });
@@ -94,7 +94,7 @@ const About = () => `
   <div class="about-in">
     <div>
       <h2>From intern to <span class="nb">SDE-2</span> in 21 months.</h2>
-      <p>I joined StackPro as an intern in my last year of college and have worked on five products since. Lately that means AI agents, and the backends that keep them fed.</p>
+      <p>I joined StackPro as an intern in my last year of college and have worked on five platforms since. Lately that means AI agents, and the backends that keep them fed.</p>
       <p class="degree"><b>${degree.title}</b><br>${span(degree)}, ${degree.note}</p>
     </div>
     <ol class="stairs">${each([...roles].reverse(), (r) => `<li><b>${r.short}</b><span>${span(r)}</span></li>`)}</ol>
