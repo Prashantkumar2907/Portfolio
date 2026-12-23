@@ -1,0 +1,27 @@
+<!-- EmailJS template for the contact form.
+     Subject: {{name}} wrote to you about {{topic}}
+     From name: {{name}} via your portfolio    Reply-To: {{email}} -->
+<div style="display:none;max-height:0;overflow:hidden;opacity:0">{{message}}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#0d3b34">
+<tr><td align="center" style="padding:32px 14px 36px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif">
+<tr><td>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+<td width="46%" height="10" style="background:#ffd84d;font-size:0;line-height:0">&nbsp;</td>
+<td width="30%" style="background:#8fd0ee;font-size:0;line-height:0">&nbsp;</td>
+<td style="background:#ff9fb4;font-size:0;line-height:0">&nbsp;</td>
+</tr></table>
+</td></tr>
+<tr><td style="background:#f6f8f3;padding:30px 28px 32px;color:#10231f">
+<p style="margin:0 0 6px;font-size:16px;line-height:24px;color:#47605a">You have a new note from</p>
+<h1 style="margin:0 0 16px;font-size:32px;line-height:37px;font-weight:800;letter-spacing:-.5px;color:#10231f">{{name}}</h1>
+<p style="margin:0 0 24px;font-size:16px;line-height:24px;color:#47605a">Writing about <span style="display:inline-block;background:#ffd84d;color:#10231f;font-weight:700;padding:3px 11px">{{topic}}</span></p>
+<div style="border-top:2px solid #10231f;border-bottom:1px solid #c3cdc7;padding:20px 0 22px;font-size:18px;line-height:29px;color:#10231f;white-space:pre-wrap;word-break:break-word">{{message}}</div>
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin:26px 0 0"><tr><td style="background:#0d3b34">
+<a href="mailto:{{email}}?subject=Re:%20your%20note%20on%20my%20portfolio" style="display:inline-block;padding:14px 26px;font-size:17px;line-height:22px;font-weight:700;color:#ffffff;text-decoration:none">Reply to {{name}}</a>
+</td></tr></table>
+<p style="margin:16px 0 0;font-size:16px;line-height:24px;color:#47605a">Their email is <a href="mailto:{{email}}" style="color:#0b6b4f;font-weight:700">{{email}}</a></p>
+</td></tr>
+<tr><td style="padding:18px 4px 0;font-size:14px;line-height:21px;color:#bfd6ce">Sent from the contact form on your portfolio.</td></tr>
+</table>
+</td></tr></table>

@@ -196,7 +196,7 @@ form.addEventListener('submit', async (e) => {
   const data = new FormData();
   Object.entries({
     service_id: DATA.mail.SERVICE_ID, template_id: DATA.mail.TEMPLATE_ID, user_id: DATA.mail.PUBLIC_KEY,
-    name: f.name.value.trim(), email: f.email.value.trim(), message: `About: ${f.topic.value}\n\n${f.message.value.trim()}`,
+    name: f.name.value.trim(), email: f.email.value.trim(), topic: f.topic.value, message: f.message.value.trim(),
   }).forEach(([k, v]) => data.append(k, v));
   try {
     const res = await fetch('https://api.emailjs.com/api/v1.0/email/send-form', { method: 'POST', body: data });
