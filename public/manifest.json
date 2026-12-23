@@ -1,6 +1,6 @@
 {
   "short_name": "Prashant Kumar",
-  "name": "Prashant Kumar \u2014 Software Development Engineer II",
+  "name": "Prashant Kumar, Software Development Engineer II",
   "icons": [
     {
       "src": "favicon.ico",
@@ -20,6 +20,6 @@
   ],
   "start_url": ".",
   "display": "standalone",
-  "theme_color": "#0f172a",
-  "background_color": "#0f172a"
+  "theme_color": "#0d3b34",
+  "background_color": "#0d3b34"
 }
