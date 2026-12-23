@@ -246,7 +246,7 @@ html:not(.js) .hero-name { position: static; display: block; width: auto; height
 @media (max-width: 640px) {
   .top nav, .wide-only { display: none !important; }
   .me { grid-template-columns: minmax(0, .8fr) minmax(0, 1fr); gap: .9rem; }
-  .me li { display: block; line-height: 1.15; font-size: .97rem; }
+  .me li { display: block; line-height: 1.15; font-size: .94rem; padding: .42rem 0 .3rem; }
   .me-name { font-size: 1.45rem; }
   .me li span { display: block; font-size: .9375rem; }
 }

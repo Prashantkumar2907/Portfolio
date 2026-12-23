@@ -30,7 +30,7 @@ export const jobs = [
 export const claims = [
   ['Agents', 'I designed the multi-agent system that validates claims, corrects them, submits them and routes the unclear ones to manual review.'],
   ['Sync', 'I built most of an async FastAPI service that pulls claims from several practice management systems into BigQuery, and picks its own jobs back up when one fails.'],
-  ['Status checks', 'I automated asking insurers where a claim stands, across payment documents, payer websites and clearinghouses.'],
+  ['Status checks', 'I automated asking insurers where each claim stands.'],
   ['When it broke', 'I resolved a critical production issue the same day and recovered every failed job.'],
   ['Security', 'I strengthened the backend with tested access checks, vaulted credentials and per-customer keys.'],
   ['Monitoring', 'I built the internal app that tracks sync health, usage and AI cost, on my own.'],
