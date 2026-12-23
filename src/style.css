@@ -6,7 +6,7 @@
   font-display: swap;
 }
 
-/* The desk is green baize. The paper is carbon-copy stationery: white, pink, blue, canary. */
+/* The desk is green baize. The paper is carbon-copy stationery: white, pink, blue, canary, lilac. */
 :root {
   color-scheme: dark;
   --desk: #0d3b34;
@@ -16,6 +16,7 @@
   --pink: #ff9fb4;
   --sky: #8fd0ee;
   --canary: #ffd84d;
+  --lilac: #c9b3ff;
   --stamp: #ff5436;
   --soft: #bfd6ce;
   --ink: #10231f;
@@ -187,6 +188,7 @@ main > .hero, main > .split, footer { position: relative; z-index: 1; }
 .jobs .white::before { background: var(--white); }
 .jobs .pink::before { background: var(--pink); }
 .jobs .sky::before { background: var(--sky); }
+.jobs .lilac::before { background: var(--lilac); }
 .jobs li:hover::before, .jobs .on::before { transform: rotate(-12deg) scale(1.35); }
 .when { color: var(--soft); font-size: 1rem; margin-bottom: .25rem; }
 
@@ -200,6 +202,8 @@ main > .hero, main > .split, footer { position: relative; z-index: 1; }
 .facts li, .jobs li { position: relative; }
 .js .facts li, .js .jobs li { border-color: #0000; }
 .js .facts { border-color: #0000; }
+.js .jobs li::before { opacity: 0; transition: transform .25s, opacity .5s .15s; }
+.js .jobs .in::before { opacity: 1; }
 .js .facts li::after, .js .jobs li::after { content: ''; position: absolute; left: 0; right: 0; top: -1px; height: 1px; background: var(--line); transform: scaleX(0); transform-origin: 0; transition: transform .8s cubic-bezier(.2, .8, .2, 1); }
 .js :is(.facts, .jobs) .in::after { transform: none; }
 .js :is(.facts, .jobs) li > *, .js .facts li, .js .tools dl > div { opacity: 0; transition: opacity .5s .15s, transform .55s .1s cubic-bezier(.2, .8, .2, 1); }
@@ -211,7 +215,10 @@ main > .hero, main > .split, footer { position: relative; z-index: 1; }
 .about :focus-visible { outline-color: var(--ink); }
 .about-in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 3.5rem clamp(2.5rem, 7vw, 7rem); align-items: end; }
 .about p { font-size: 1.3rem; line-height: 1.42; margin-top: 1.4rem; max-width: 32em; }
-.about .degree { font-size: 1.125rem; }
+.about .degree { font-size: 1.125rem; margin: 0; }
+.print { display: flex; align-items: flex-end; gap: 1.6rem; margin-top: 1.8rem; }
+.print img { flex: none; width: 8.5rem; height: auto; border: .35rem solid var(--white); border-radius: 2px; box-shadow: .25rem .35rem 0 #6b550055; transform: rotate(-2.5deg); transition: transform .25s cubic-bezier(.2, .9, .3, 1.3); }
+.print img:hover { transform: none; }
 
 /* Three jobs, three steps up */
 .stairs { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; height: 21rem; }
@@ -304,6 +311,8 @@ html:not(.js) .hero-name { position: static; display: block; width: auto; height
   .stage-wrap { margin-top: 1.8rem; }
   .stage-wrap .stage { position: relative; top: 0; height: clamp(25rem, 62svh, 30rem); }
   #contact .stage { height: 11rem; }
+  /* As tall as the months in it, so no gap opens above or below */
+  #timeline .stage { height: clamp(18rem, (100vw - 2 * var(--pad)) * .0355 * var(--rows, 28), min(34rem, 80svh)); }
   .try p { min-height: 4.5em; }
   .stairs { height: 16rem; }
   .stairs li { padding: .7rem; }
@@ -318,6 +327,14 @@ html:not(.js) .hero-name { position: static; display: block; width: auto; height
   .me-name { font-size: 1.45rem; }
   .me li span { display: block; font-size: .9375rem; }
 }
+/* The narrowest phones: the dates take three lines */
+@media (max-width: 360px) { .stairs { height: 20.5rem; } }
+/* A phone held sideways */
+@media (max-height: 500px) {
+  .hero .stage { min-height: 9.5rem; }
+  .hero { gap: 1.2rem; }
+  .split { padding-block: 2.5rem; }
+}
 /* The page for an address that does not exist */
 .lost { min-height: 100svh; display: flex; flex-direction: column; justify-content: center; padding: 3rem var(--pad); }
 .lost h1 { max-width: 9em; }
@@ -326,6 +343,7 @@ html:not(.js) .hero-name { position: static; display: block; width: auto; height
 
 @media (prefers-reduced-motion: reduce) {
   #pause { display: none; }
+  #pause + #go { margin-left: 0; }
   html { scroll-behavior: auto; }
   .js .stairs.in .hop { animation: none; opacity: 1; left: 79%; bottom: 100%; }
   *, ::before, ::after { animation-duration: .01ms !important; transition-duration: .01ms !important; transition-delay: 0s !important; }

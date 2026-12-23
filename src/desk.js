@@ -7,7 +7,7 @@ const desk = (() => {
   const less = matchMedia('(prefers-reduced-motion: reduce)');
   const still = { paused: false, get matches() { return less.matches || this.paused; } };
   const css = getComputedStyle(document.documentElement);
-  const C = Object.fromEntries(['desk', 'line', 'white', 'pink', 'sky', 'canary', 'stamp', 'soft', 'ink']
+  const C = Object.fromEntries(['desk', 'line', 'white', 'pink', 'sky', 'canary', 'lilac', 'stamp', 'soft', 'ink']
     .map((k) => [k, css.getPropertyValue(`--${k}`).trim()]));
 
   // Which platform each day belongs to. Two months are shared, and those split in half.
@@ -37,7 +37,7 @@ const desk = (() => {
 
   // Paper sprites: ruled for big slips, plain for small ones.
   const sprite = {};
-  for (const ink of ['white', 'pink', 'sky', 'canary']) {
+  for (const ink of ['white', 'pink', 'sky', 'canary', 'lilac']) {
     for (const ruled of [0, 1]) {
       const s = document.createElement('canvas');
       s.width = 72; s.height = 96;
@@ -359,7 +359,7 @@ const desk = (() => {
     if (wave >= 0) { wave += dt * W * .75; busy++; if (wave > W + 100) wave = -1; }
     if (scene === 'plane' && seen && pull) { bob += dt; busy++; }
     const words = quiet.map((el) => el.getBoundingClientRect());
-    const over = (s) => words.some((q) => s.x > q.left - 8 && s.x < q.right + 8 && s.y > q.top - 8 && s.y < q.bottom);
+    const over = (s) => words.some((q) => s.x > q.left - 8 && s.x < q.right + 8 && s.y > q.top && s.y < q.bottom);
     for (const s of slips) {
       if (s.wait > 0) { s.wait -= dt; busy++; } else {
         if (s.lane && scene === 'claims') {
@@ -388,7 +388,8 @@ const desk = (() => {
         s.x += s.vx * dt; s.y += s.vy * dt;
         const e = 1 - Math.exp(-dt * 7);
         s.w += (s.tw - s.w) * e; s.h += (s.th - s.h) * e;
-        const o = focus >= 0 && scene === 'years' ? (s.job === focus ? 1 : .16) : s.to;
+        // The others step back while one claim is followed
+        const o = focus >= 0 && scene === 'years' ? (s.job === focus ? 1 : .16) : claim && s.lane && scene === 'claims' ? .3 : s.to;
         s.o += (o - s.o) * e; s.r += (s.tr - s.r) * e;
         if (Math.abs(dx) + Math.abs(dy) > .4 || Math.abs(s.vx) + Math.abs(s.vy) > 3 || Math.abs(o - s.o) > .02) busy++;
       }
@@ -426,9 +427,10 @@ const desk = (() => {
       const s = col >= 0 && col < 31 && row >= 0 && slips.find((d) => d.row === row && d.day === col);
       if (s !== tip) { tip = s; onDay?.(s ? s.job : -1); }
       if (s) {
-        const text = s.date.toLocaleDateString('en', { day: 'numeric', month: 'long', year: 'numeric' });
+        const text = `${s.date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}, ${JOBS[s.job].label}`;
+        ctx.strokeStyle = C.stamp; ctx.lineWidth = 3; ctx.strokeRect(s.x - s.w / 2 - 2, s.y - s.h / 2 - 2, s.w + 4, s.h + 4);
         ctx.font = font(16);
-        const w = ctx.measureText(text).width + 22, x = Math.min(mouse.x + 14, W - w - 8), y = mouse.y - 44;
+        const w = ctx.measureText(text).width + 22, x = Math.min(mouse.x + 14, W - w - 8), y = Math.max(64, mouse.y - 52);
         ctx.fillStyle = C[s.ink]; ctx.fillRect(x, y, w, 32);
         ctx.fillStyle = C.ink; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(text, x + 11, y + 17.500);
       }
@@ -449,7 +451,7 @@ const desk = (() => {
   }
 
   return {
-    N,
+    N, ROWS,
     show(name, el, words) {
       quiet = words;
       if (scene === name) return;
@@ -476,6 +478,9 @@ const desk = (() => {
       requestAnimationFrame(go);
     },
     move(x, y) { mouse.vx = x - mouse.x; mouse.vy = y - mouse.y; if (mouse.x < -900) mouse.vx = mouse.vy = 0; mouse.x = x; mouse.y = y; wake(); },
+    // A still finger: a date to read, no draught
+    tap(x, y) { mouse.x = x; mouse.y = y; mouse.vx = mouse.vy = 0; wake(); },
+    leave() { this.tap(-999, -999); },
     resize, wake,
   };
 })();

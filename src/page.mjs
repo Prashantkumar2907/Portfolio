@@ -4,7 +4,7 @@ import { app, claims, degree, form, jobs, roles, shots, site, tools, topics } fr
 const each = (list, fn) => list.map(fn).join('\n');
 const span = (r) => `${r.from} to ${r.to}`;
 
-const Photo = () => `<img src="/prashant.webp" width="400" height="520" decoding="async" fetchpriority="low" alt="Prashant outdoors in sunglasses and a dark jacket, looking to the side and smiling">`;
+const Photo = (extra = '') => `<img${extra} src="/prashant.webp" width="400" height="520" decoding="async" fetchpriority="low" alt="Prashant outdoors in sunglasses and a dark jacket, looking to the side and smiling">`;
 const Button = (label, id) => `<button class="btn" id="${id}" type="button">${label}</button>`;
 const Link = (label, href, extra = '') => `<a class="btn ghost" href="${href}"${extra}>${label}</a>`;
 const Facts = (list) => `<ul class="facts">${each(list, ([k, v]) => `<li><b>${k}:</b> ${v}</li>`)}</ul>`;
@@ -70,7 +70,7 @@ const Hero = () => `
 </section>`;
 
 const Sheet = () => `<div class="sheet" aria-hidden="true"><p>Claim form <span>made up</span></p>
-  <dl>${each(form, ([k, v, fixed]) => `<div${fixed ? ' class="off"' : ''}><dt>${k}</dt><dd>${v}</dd>${fixed ? `<dd class="fixed">${fixed}</dd>` : ''}</div>`)}</dl>
+  <dl>${each(form, ([k, v, fixed, say]) => `<div${fixed ? ` class="off" data-say="${say}"` : ''}><dt>${k}</dt><dd>${v}</dd>${fixed ? `<dd class="fixed">${fixed}</dd>` : ''}</div>`)}</dl>
   <svg class="pen" viewBox="0 0 48 48"><path class="nib" d="M2 46 6 33 15 42Z"/><path class="barrel" d="M6 33 35 4q3-3 6 0l3 3q3 3 0 6L15 42Z"/><path class="cap" d="M29 10 35 4q3-3 6 0l3 3q3 3 0 6l-6 6Z"/></svg></div>`;
 
 const Work = () => Split({
@@ -82,7 +82,7 @@ const Work = () => Split({
 
 const Timeline = () => Split({
   id: 'timeline', scene: 'years', flip: true, title: 'Five platforms, one slip a day.',
-  lede: 'Each row is a month and each colour is a kind of work. <span class="hint">Point at any slip to see which day it was.</span>',
+  lede: 'Each row is a month and each colour is a kind of work. <span class="hint">Point at any slip to see which day it was.</span><span class="hint-touch">Tap any slip to see which day it was.</span>',
   body: `<ol class="jobs">${each(jobs, (j, k) => `<li data-job="${k}" class="${j.ink}"><h3>${j.name}</h3><p class="when">${j.when}</p><p>${j.text}</p></li>`)}</ol>`,
 });
 
@@ -100,7 +100,7 @@ const About = () => `
     <div>
       <h2>From intern to <span class="nb">SDE-2</span> in 21 months.</h2>
       <p>I joined StackPro as an intern in my last year of college and have worked on five platforms since. Lately that means AI agents, and the backends that keep them fed.</p>
-      <p class="degree"><b>${degree.title}</b><br>${span(degree)}, ${degree.note}</p>
+      <div class="print">${Photo(' loading="lazy"')}<p class="degree"><b>${degree.title}</b><br>${span(degree)}, ${degree.note}</p></div>
     </div>
     <ol class="stairs">${each([...roles].reverse(), (r) => `<li><b>${r.short}</b><span>${span(r)}</span></li>`)}<li class="hop" aria-hidden="true"></li></ol>
     <div class="tools"><h3>What I work with</h3>

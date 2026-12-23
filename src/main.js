@@ -3,6 +3,7 @@ const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const flag = (el, name, on) => (on ? el.setAttribute(name, 'true') : el.removeAttribute(name));
 const hovers = matchMedia('(hover: hover)').matches;
 
+$('#timeline').style.setProperty('--rows', desk.ROWS);
 $('[data-days]').textContent = `That makes ${desk.N.toLocaleString('en')} so far.`;
 
 /* Which scene the paper plays, and which section the menu marks */
@@ -11,6 +12,7 @@ const places = $$('[data-scene]').map((el) => ({ el, scene: el.dataset.scene, st
 const play = (id, scene) => { places.find((p) => p.el.id === id).scene = scene; pick(); };
 const links = $$('.top nav a'), marker = $('.marker');
 let marked;
+const place = () => { if (marked) { marker.style.transform = `translateX(${marked.offsetLeft}px) rotate(-2deg)`; marker.style.width = `${marked.offsetWidth}px`; } };
 function pick() {
   const mid = innerHeight * .45;
   let best = null, near = innerHeight * .4;
@@ -24,7 +26,7 @@ function pick() {
   const link = links.find((a) => a.hash === `#${here?.id}`);
   if (link !== marked) { // one slip glides from link to link
     flag(marked || link, 'aria-current', false); marked = link;
-    if (link) { flag(link, 'aria-current', true); marker.style.transform = `translateX(${link.offsetLeft}px) rotate(-2deg)`; marker.style.width = `${link.offsetWidth}px`; }
+    if (link) { flag(link, 'aria-current', true); place(); }
     marker.style.opacity = link ? 1 : 0;
   }
   desk.wake();
@@ -59,11 +61,18 @@ who.addEventListener('click', (e) => {
 const hint = setInterval(() => { if (!document.hidden && scrollY < innerHeight / 2) desk.ripple(); }, 6500);
 who.addEventListener('keydown', (e) => { if (e.key === 'Escape') meet.set(false); });
 
-const start = () => { desk.resize(); pick(); };
+const start = () => { desk.resize(); pick(); place(); };
 Promise.race([document.fonts.load("800 100px 'Anek Latin'"), new Promise((r) => setTimeout(r, 1500))]).then(start, start);
-addEventListener('scroll', pick, { passive: true });
+addEventListener('scroll', () => { if (tapped) { tapped = false; desk.leave(); } pick(); }, { passive: true });
 addEventListener('resize', start);
 addEventListener('pointermove', (e) => desk.move(e.clientX, e.clientY), { passive: true });
+// A lifted finger is nowhere, so its draught and its date go with it
+const lift = (e) => { if (e.pointerType !== 'mouse') desk.leave(); };
+addEventListener('pointerup', lift); addEventListener('pointercancel', lift);
+document.documentElement.addEventListener('pointerleave', () => { if (!tapped) desk.leave(); });
+// A tap on a day keeps its date up until the page scrolls or another place is tapped
+let tapped = false;
+$('#timeline .stage').addEventListener('click', (e) => { if (e.pointerType !== 'mouse') { tapped = true; desk.tap(e.clientX, e.clientY); } });
 
 /* Headings and lists settle in the first time they are seen */
 const seen = new IntersectionObserver((all) => all.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); seen.unobserve(e.target); } }), { rootMargin: '0px 0px -12% 0px' });
@@ -76,7 +85,7 @@ const legs = {
   person: ['AI checks every field on the form.', "It isn't sure about this one.", 'A person takes a look.', 'The claim goes out.'],
 };
 const pen = $('.pen'), blank = $('.fixed', rows.at(-1)), asks = blank.textContent;
-let way = 'person', clock = 0, told = false;
+let way = 'fix', clock = 0, told = false;
 const later = (fn, ms) => { clock = setTimeout(fn, ms); };
 const story = (ai) => {
   told = true;
@@ -97,7 +106,8 @@ function hand(then, again) {
   story(false);
   sheet.classList.add('hand'); if (again) sheet.classList.add('fresh');
   play('work', 'pile');
-  said.textContent = 'By hand, someone reads one field, then the next, then the next.';
+  said.setAttribute('aria-live', again ? 'off' : 'polite'); // it repeats, but is only read out once
+  said.textContent = again ? 'The next form gets the same slow read.' : 'By hand, someone reads one field, then the next, then the next.';
   // Read along the value, stop at anything wrong, then tick it off
   const next = (k) => {
     const row = rows[k];
@@ -113,9 +123,9 @@ function hand(then, again) {
       point(row, from + (len || 70), read);
       later(() => {
         if (!row.classList.contains('off')) { tick(); return; }
-        row.classList.add('bad');
+        row.classList.add('bad'); said.textContent = row.dataset.say;
         if (len) point(row, from + len * .55, 200); // back to the letter that is wrong
-        later(() => { mend(row); later(tick, 380); }, 650);
+        later(() => { mend(row); later(tick, 380); }, 900);
       }, read);
     }, 240);
   };
@@ -125,7 +135,9 @@ function hand(then, again) {
 function ai() {
   const again = places.find((p) => p.el.id === 'work').scene === 'claims';
   story(true);
-  way = way === 'fix' ? 'person' : 'fix';
+  said.setAttribute('aria-live', 'polite');
+  // The form on show has a blank only a person can fill, so it goes that way; later claims take turns
+  way = again && way === 'person' ? 'fix' : 'person';
   const send = () => {
     // it shrinks into the tray as one more small paper
     sheet.style.setProperty('--up', `${-.34 * sheet.parentElement.offsetHeight}px`);
@@ -133,17 +145,19 @@ function ai() {
     later(() => desk.send(way, (w, leg) => { said.textContent = legs[w][leg] || 'These are made-up claims. Press With AI to send another.'; }), again ? 0 : 650);
   };
   if (again) { send(); return; }
-  said.textContent = 'With AI, every field is checked at once. The wrong ones turn red and get corrected, and the blank goes to a person.';
+  said.textContent = 'With AI, every field is checked in one go.';
   // a beat, so the form is seen as it came in
   const wrong = rows.filter((r) => r.classList.contains('off'));
   const fix = (k) => {
-    if (!wrong[k]) { later(send, 1300); return; }
+    if (!wrong[k]) { later(send, 1600); return; }
+    const ask = wrong[k] === rows.at(-1);
+    if (ask || !k) said.textContent = ask ? 'Nobody signed it, so a person gets asked.' : 'It corrects the two it can.';
     mend(wrong[k]); wrong[k].classList.add('ok');
-    later(() => fix(k + 1), 550);
+    later(() => fix(k + 1), wrong[k + 1] === rows.at(-1) ? 1100 : 550);
   };
   // As the line passes a field it is right (a tick) or wrong (red)
   const check = (k) => {
-    if (!rows[k]) { later(() => fix(0), 900); return; }
+    if (!rows[k]) { said.textContent = 'Two fields are wrong and one is blank.'; later(() => fix(0), 1300); return; }
     rows[k].classList.add(wrong.includes(rows[k]) ? 'bad' : 'ok');
     later(() => check(k + 1), 190);
   };
