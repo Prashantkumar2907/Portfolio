@@ -197,6 +197,7 @@ form.addEventListener('submit', async (e) => {
   Object.entries({
     service_id: DATA.mail.SERVICE_ID, template_id: DATA.mail.TEMPLATE_ID, user_id: DATA.mail.PUBLIC_KEY,
     name: f.name.value.trim(), email: f.email.value.trim(), topic: f.topic.value, message: f.message.value.trim(),
+    time: new Date().toLocaleString('en-GB', { timeZone: 'Asia/Kolkata', weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', hour12: true }),
   }).forEach(([k, v]) => data.append(k, v));
   try {
     const res = await fetch('https://api.emailjs.com/api/v1.0/email/send-form', { method: 'POST', body: data });

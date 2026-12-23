@@ -1,27 +1,28 @@
-<!-- EmailJS template for the contact form.
-     Subject: {{name}} wrote to you about {{topic}}
-     From name: {{name}} via your portfolio    Reply-To: {{email}} -->
+<!-- EmailJS template for the contact form. The letter the visitor filled in, as it left the site.
+     Subject:   {{name}} wrote to you about {{topic}}
+     From name: {{name}} via your portfolio      Reply-To: {{email}}
+     It uses the site's font where the mail app allows one, and a system font elsewhere. -->
+<style>@font-face{font-family:'Anek Latin';src:url(https://prashantk29.vercel.app/fonts/anek-latin.woff2) format('woff2');font-weight:400 800;font-stretch:75% 100%}</style>
 <div style="display:none;max-height:0;overflow:hidden;opacity:0">{{message}}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#0d3b34">
-<tr><td align="center" style="padding:32px 14px 36px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif">
-<tr><td>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-<td width="46%" height="10" style="background:#ffd84d;font-size:0;line-height:0">&nbsp;</td>
-<td width="30%" style="background:#8fd0ee;font-size:0;line-height:0">&nbsp;</td>
-<td style="background:#ff9fb4;font-size:0;line-height:0">&nbsp;</td>
-</tr></table>
-</td></tr>
-<tr><td style="background:#f6f8f3;padding:30px 28px 32px;color:#10231f">
-<p style="margin:0 0 6px;font-size:16px;line-height:24px;color:#47605a">You have a new note from</p>
-<h1 style="margin:0 0 16px;font-size:32px;line-height:37px;font-weight:800;letter-spacing:-.5px;color:#10231f">{{name}}</h1>
-<p style="margin:0 0 24px;font-size:16px;line-height:24px;color:#47605a">Writing about <span style="display:inline-block;background:#ffd84d;color:#10231f;font-weight:700;padding:3px 11px">{{topic}}</span></p>
-<div style="border-top:2px solid #10231f;border-bottom:1px solid #c3cdc7;padding:20px 0 22px;font-size:18px;line-height:29px;color:#10231f;white-space:pre-wrap;word-break:break-word">{{message}}</div>
-<table role="presentation" cellpadding="0" cellspacing="0" style="margin:26px 0 0"><tr><td style="background:#0d3b34">
-<a href="mailto:{{email}}?subject=Re:%20your%20note%20on%20my%20portfolio" style="display:inline-block;padding:14px 26px;font-size:17px;line-height:22px;font-weight:700;color:#ffffff;text-decoration:none">Reply to {{name}}</a>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#0d3b34;font-family:'Anek Latin','Helvetica Neue',Helvetica,Arial,sans-serif">
+<tr><td align="center" style="padding:30px 12px 34px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px">
+<tr><td colspan="3" style="font-size:0;line-height:0"><img src="https://prashantk29.vercel.app/mail/top.png" width="600" alt="Hi Prashant," style="display:block;width:100%;height:auto;border:0;font-size:40px;line-height:60px;font-weight:800;color:#ffd84d"></td></tr>
+<tr>
+<td width="4" style="width:4px;background:#8fd0ee;font-size:0">&nbsp;</td>
+<td style="background:#f6f8f3;color:#10231f;padding:24px 24px 30px">
+<p style="margin:0 0 18px;font-size:15px;line-height:22px;color:#47605a">{{time}}</p>
+<p style="margin:0 0 26px;font-size:26px;line-height:40px;font-weight:500;letter-spacing:-.3px">I'm <span style="font-weight:800;border-bottom:3px solid #10231f">{{name}}</span> and I'm writing about <span style="display:inline-block;background:#ffd84d;color:#10231f;font-weight:800;line-height:34px;padding:0 11px">{{topic}}</span></p>
+<div style="font-size:18px;line-height:34px;color:#10231f;white-space:pre-wrap;word-break:break-word;border-top:1px solid #a9b8b1;border-bottom:1px solid #a9b8b1;background-image:repeating-linear-gradient(transparent 0,transparent 33px,#c9d4ce 33px,#c9d4ce 34px)">{{message}}</div>
+<p style="margin:24px 0 26px;font-size:18px;line-height:30px">You can reply to me at <a href="mailto:{{email}}" style="color:#10231f;font-weight:800;text-decoration:none;border-bottom:3px solid #10231f">{{email}}</a></p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="background:#0d3b34">
+<a href="mailto:{{email}}?subject=Re:%20your%20note%20on%20my%20portfolio" style="display:block;padding:16px 20px;font-size:19px;line-height:24px;font-weight:800;color:#ffffff;text-decoration:none">Write back to {{name}}</a>
 </td></tr></table>
-<p style="margin:16px 0 0;font-size:16px;line-height:24px;color:#47605a">Their email is <a href="mailto:{{email}}" style="color:#0b6b4f;font-weight:700">{{email}}</a></p>
-</td></tr>
-<tr><td style="padding:18px 4px 0;font-size:14px;line-height:21px;color:#bfd6ce">Sent from the contact form on your portfolio.</td></tr>
+<p style="margin:18px 0 0;font-size:17px;line-height:26px;text-align:center"><a href="mailto:{{email}}?subject=Re:%20your%20note%20on%20my%20portfolio&amp;body=Hi,%0D%0A%0D%0AThank%20you%20for%20your%20note.%20Here%20is%20my%20r%C3%A9sum%C3%A9:%20https://prashantk29.vercel.app/Prashant_Resume.pdf%0D%0A%0D%0APrashant" style="color:#0b5c47;font-weight:700;text-decoration:underline">Or reply with your résumé link</a></p>
+</td>
+<td width="4" style="width:4px;background:#ff9fb4;font-size:0">&nbsp;</td>
+</tr>
+<tr><td colspan="3" style="font-size:0;line-height:0"><img src="https://prashantk29.vercel.app/mail/edge.png" width="600" alt="" style="display:block;width:100%;height:auto;border:0"></td></tr>
+<tr><td colspan="3" align="center" style="padding:14px 8px 0;font-size:15px;line-height:22px;color:#bfd6ce">Folded and sent from your portfolio's contact form.</td></tr>
 </table>
 </td></tr></table>
