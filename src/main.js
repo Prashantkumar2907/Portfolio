@@ -86,11 +86,13 @@ form.addEventListener('submit', async (e) => {
   data.append('service_id', MAIL.service); data.append('template_id', MAIL.template); data.append('user_id', MAIL.key);
   try {
     const res = await fetch('https://api.emailjs.com/api/v1.0/email/send-form', { method: 'POST', body: data });
-    if (!res.ok) throw new Error(res.status);
+    if (!res.ok) throw new Error(`${res.status}: ${(await res.text()).slice(0, 160)}`);
     form.reset(); desk.fly();
     log.textContent = 'Note sent. I\'ll reply within a day.';
-  } catch {
+  } catch (err) {
     log.textContent = 'That didn\'t send. Please email me at mishraprashant2002@gmail.com.';
+    // Opening the page with ?check shows the owner why.
+    if (location.search === '?check') log.textContent += ` (${err.message})`;
   }
   button.disabled = false;
 });
