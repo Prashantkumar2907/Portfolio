@@ -9,7 +9,8 @@ $('[data-days]').textContent = `That makes ${desk.N.toLocaleString('en')} so far
 const hero = $('.hero');
 const places = $$('[data-scene]').map((el) => ({ el, scene: el.dataset.scene, stage: $('.stage', el), words: $('.copy, .hero-copy', el) }));
 const play = (id, scene) => { places.find((p) => p.el.id === id).scene = scene; pick(); };
-const links = $$('.top nav a');
+const links = $$('.top nav a'), marker = $('.marker');
+let marked;
 function pick() {
   const mid = innerHeight * .45;
   let best = null, near = innerHeight * .4;
@@ -20,7 +21,12 @@ function pick() {
   }
   if (best) desk.show(best.scene, best.stage, best.words);
   const here = $$('main > section').findLast((s) => s.getBoundingClientRect().top < innerHeight * .5);
-  for (const a of links) flag(a, 'aria-current', a.hash === `#${here?.id}`);
+  const link = links.find((a) => a.hash === `#${here?.id}`);
+  if (link !== marked) { // one slip glides from link to link
+    flag(marked || link, 'aria-current', false); marked = link;
+    if (link) { flag(link, 'aria-current', true); marker.style.transform = `translateX(${link.offsetLeft}px) rotate(-2deg)`; marker.style.width = `${link.offsetWidth}px`; }
+    marker.style.opacity = link ? 1 : 0;
+  }
   desk.wake();
 }
 
@@ -35,14 +41,21 @@ const meet = {
       this.open = open;
       who.setAttribute('aria-expanded', open);
       hero.classList.toggle('meeting', open);
-      desk.burst(); play('top', open ? 'frame' : 'name');
+      if (open) clearInterval(hint);
+      play('top', open ? 'frame' : 'name');
     }, wait);
   },
 };
-who.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && !meet.open) meet.set(true, 90); }, { passive: true });
+who.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && !meet.open) { desk.peel(e.clientX, e.clientY); meet.set(true, 90); } }, { passive: true });
 who.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') meet.set(false, 180); });
 // A mouse has already opened it by hovering, so only a tap or the keyboard toggles
-who.addEventListener('click', (e) => { if (e.detail === 0 || e.pointerType !== 'mouse') meet.set(!meet.open); });
+who.addEventListener('click', (e) => {
+  if (e.detail && e.pointerType === 'mouse') return;
+  if (e.detail) desk.peel(e.clientX, e.clientY); else desk.peel();
+  meet.set(!meet.open);
+});
+// Until someone opens it, a ripple now and then says the name can be touched
+const hint = setInterval(() => { if (!document.hidden && scrollY < innerHeight / 2) desk.ripple(); }, 6500);
 who.addEventListener('keydown', (e) => { if (e.key === 'Escape') meet.set(false); });
 
 const start = () => { desk.resize(); pick(); };
@@ -85,7 +98,7 @@ function ai() {
   way = way === 'fix' ? 'person' : 'fix';
   const send = () => {
     sheet.classList.add('gone'); play('work', 'claims');
-    desk.send(way, (w, leg) => { said.textContent = legs[w][leg] || 'These are made-up claims. Press With AI to send another.'; });
+    later(() => desk.send(way, (w, leg) => { said.textContent = legs[w][leg] || 'These are made-up claims. Press With AI to send another.'; }), again ? 0 : 650);
   };
   if (again) { send(); return; }
   said.textContent = 'With AI, every field is checked together. It corrects a letter O to a zero, and sends the blank to a person.';

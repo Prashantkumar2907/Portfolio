@@ -55,6 +55,7 @@ const desk = (() => {
   let W = 0, H = 0, dpr = 1;
   let stage = null, scene = '', box = { x: 0, y: 0, w: 0, h: 0 };
   let quiet = null, onDay = null, tip = null;
+  let wave = -1, from = null, bob = 0;
   let focus = -1, short = false, plane = 0, screen = 0, claim = null, onClaim = null;
   let last = 0, asleep = true, resting = 0;
   const mouse = { x: -999, y: -999, vx: 0, vy: 0 };
@@ -247,14 +248,14 @@ const desk = (() => {
   }
   const marked = (way, leg) => (way === 'fix' && leg === 1 ? 1 : way === 'person' && leg === 1 ? 2 : 0);
 
-  function machine([fx, fy], label) {
+  function machine([fx, fy], label, busy) {
     const px = Math.max(15, Math.min(22, box.w * .036));
     ctx.font = font(px);
     const w = ctx.measureText(label).width + px * 2, h = px * 2.3;
     const x = box.x + fx * box.w - w / 2, y = box.y + fy * box.h - h / 2;
-    ctx.fillStyle = C.desk; ctx.strokeStyle = C.white; ctx.lineWidth = 2;
+    ctx.fillStyle = busy ? C.canary : C.desk; ctx.strokeStyle = busy ? C.canary : C.white; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.roundRect(x, y, w, h, 4); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = C.white; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = busy ? C.ink : C.white; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(label, x + w / 2, y + h / 2 + px * .09);
   }
 
@@ -273,11 +274,21 @@ const desk = (() => {
   }
   const flat = () => { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalAlpha = 1; };
 
+  // Who leaves first: each scene is dealt in an order that suits it
+  const order = {
+    name: (s) => (s.i / N) * .5,
+    frame: (s) => (from ? Math.min(.45, Math.hypot(s.x - from.x, s.y - from.y) / 1900) : s.c * .2),
+    years: (s) => (s.row / ROWS) * .75 + s.day * .005,
+    brief: (s) => (s.i / N) * .55,
+    plane: (s, w) => (1 - s.tx / w) * .55,
+  };
+
   function layout() {
     if (!scene || !box.w) return;
     seed = 11;
     scenes[scene](box.w, box.h);
-    slips.forEach((s) => { s.wait = still.matches ? 0 : (scene === 'name' ? s.i / N * .5 : s.c * .35); });
+    const wait = order[scene] || ((s) => s.c * .35);
+    slips.forEach((s) => { s.wait = still.matches ? 0 : wait(s, box.w); s.swoop = !still.matches; });
     if (still.matches) slips.forEach(settle);
     wake();
   }
@@ -293,7 +304,11 @@ const desk = (() => {
     const sized = r.width !== box.w || r.height !== box.h;
     box = { x: r.left, y: r.top, w: r.width, h: r.height };
     if (sized) layout();
-    else if (dx || dy) { slips.forEach((s) => { s.x += dx; s.y += dy; }); wake(); }
+    else if (dx || dy) { // paper lags a little behind a scroll
+      const drag = still.matches ? 0 : Math.max(-60, Math.min(60, dy)) * 2.2;
+      slips.forEach((s) => { s.x += dx; s.y += dy; s.vy -= drag * s.a; });
+      wake();
+    }
   }
 
   function frame(ms) {
@@ -339,6 +354,8 @@ const desk = (() => {
     }
 
     const pull = !still.matches;
+    if (wave >= 0) { wave += dt * W * .75; busy++; if (wave > W + 100) wave = -1; }
+    if (scene === 'plane' && seen && pull) { bob += dt; busy++; }
     const q = quiet && quiet.getBoundingClientRect();
     for (const s of slips) {
       if (s.wait > 0) { s.wait -= dt; busy++; } else {
@@ -352,6 +369,7 @@ const desk = (() => {
         }
         const X = s.tx + box.x + (plane ? plane * W * 1.1 : 0), Y = s.ty + box.y - (plane ? plane * H * 1.2 : 0);
         const dx = X - s.x, dy = Y - s.y;
+        if (s.swoop) { s.swoop = false; if (!s.lane) { const bend = 2.4 + s.b; s.vx -= dy * bend; s.vy += dx * bend * .55; } }
         s.vx += (dx * s.k - s.vx * 2 * Math.sqrt(s.k) * .82) * dt;
         s.vy += (dy * s.k - s.vy * 2 * Math.sqrt(s.k) * .82) * dt;
         if (pull) { // the pointer is a draught
@@ -375,7 +393,10 @@ const desk = (() => {
       const v = Math.hypot(s.vx, s.vy);
       const turn = v > 60 ? Math.cos((s.x + s.y) * .014 + s.a * 6) : 1; // tumble while flying
       const calm = Math.min(1, v / 500);
-      paper(s.ink, s.x, s.y, s.w, s.h, s.r + calm * (s.b - .5) * 5, q && s.x > q.left - 8 && s.x < q.right + 8 && s.y > q.top - 8 && s.y < q.bottom ? s.o * .16 : s.o, 1 - calm + calm * turn, scene === 'claims' ? s.mark : 0);
+      let lift = 0;
+      if (wave >= 0 && scene === 'name') { const near = 1 - Math.abs(s.x - wave) / 90; if (near > 0) lift = near * near * (3 - 2 * near) * 15; }
+      if (scene === 'plane') lift = Math.sin(bob * 1.5) * 7;
+      paper(s.ink, s.x, s.y - lift, s.w * (scene === 'name' ? 1 + lift * .018 : 1), s.h, s.r + calm * (s.b - .5) * 5, q && s.x > q.left - 8 && s.x < q.right + 8 && s.y > q.top - 8 && s.y < q.bottom ? s.o * .16 : s.o, 1 - calm + calm * turn, scene === 'claims' ? s.mark : 0);
     }
     flat();
 
@@ -386,10 +407,15 @@ const desk = (() => {
         if (leg !== claim.leg) { claim.leg = leg; onClaim?.(claim.way, leg); }
         const big = Math.min(88, box.w * .17);
         if (claim.t < 1) paper('white', box.x + p.x * box.w, box.y + p.y * box.h, big, big * 1.33, (1 - claim.t) * -.3, 1, 1, marked(claim.way, p.leg));
-        else claim = null;
+        else { // the stack takes the weight
+          if (pull) slips.forEach((s) => { const far = Math.abs(s.x - box.x - box.w / 2); if (!s.lane && s.ty > box.h * .7 && far < 150) s.vy += (1 - far / 150) * (260 + s.a * 160); });
+          claim = null;
+        }
         flat(); busy++;
       }
-      machine(P.check, 'Check'); machine(P.fix, 'Fix'); machine(P.person, 'Ask a person'); machine(P.submit, 'Submit');
+      const now = claim && along(claim.way, claim.t);
+      [['check', 'Check'], ['fix', 'Fix'], ['person', 'Ask a person'], ['submit', 'Submit']].forEach(([k, label]) => (
+        machine(P[k], label, now && Math.hypot(now.x - P[k][0], now.y - P[k][1]) < .075)));
     }
 
     if (scene === 'years' && seen) {
@@ -432,12 +458,9 @@ const desk = (() => {
       layout();
       if (first && !still.matches) slips.forEach((s) => { s.wait += .2; });
     },
-    // A gust from the middle, before the slips find their new places
-    burst() {
-      if (still.matches) return;
-      const cx = box.x + box.w / 2, cy = box.y + box.h / 2;
-      slips.forEach((s) => { s.vx += (s.x - cx) * 3 + (s.a - .5) * 900; s.vy += (s.y - cy) * 5 + (s.b - .5) * 900; s.wait = 0; });
-    },
+    // Slips peel away from the pointer, nearest first
+    peel(x, y) { from = x === undefined ? null : { x, y }; },
+    ripple() { if (!still.matches && scene === 'name') { wave = 0; wake(); } },
     set ondayhover(fn) { onDay = fn; },
     point(k) { focus = k; wake(); },
     shorten(v) { short = v; if (scene === 'brief') layout(); },

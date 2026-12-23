@@ -97,7 +97,7 @@ const About = () => `
       <p>I joined StackPro as an intern in my last year of college and have worked on five platforms since. Lately that means AI agents, and the backends that keep them fed.</p>
       <p class="degree"><b>${degree.title}</b><br>${span(degree)}, ${degree.note}</p>
     </div>
-    <ol class="stairs">${each([...roles].reverse(), (r) => `<li><b>${r.short}</b><span>${span(r)}</span></li>`)}</ol>
+    <ol class="stairs">${each([...roles].reverse(), (r) => `<li><b>${r.short}</b><span>${span(r)}</span></li>`)}<li class="hop" aria-hidden="true"></li></ol>
     <div class="tools"><h3>What I work with</h3>
       <dl>${each(tools, ([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`)}</dl></div>
   </div>
@@ -150,7 +150,7 @@ ${csp ? `<meta http-equiv="Content-Security-Policy" content="${csp}">` : ''}${He
 <a class="skip" href="#work">Skip to content</a>
 <canvas id="desk" aria-hidden="true"></canvas>
 <header class="top"><a class="mark" href="#top">${site.name}</a>
-<nav aria-label="Primary">${each(['Work', 'Timeline', 'App', 'About', 'Contact'], (t) => `<a href="#${t.toLowerCase()}">${t}</a>`)}</nav><button id="go" type="button" aria-haspopup="dialog"><span class="hint-touch">Menu</span><span class="hint">Go to <kbd>/</kbd></span></button></header>
+<nav aria-label="Primary">${each(['Work', 'Timeline', 'App', 'About', 'Contact'], (t) => `<a href="#${t.toLowerCase()}">${t}</a>`)}<span class="marker"></span></nav><button id="go" type="button" aria-haspopup="dialog"><span class="hint-touch">Menu</span><span class="hint">Go to <kbd>/</kbd></span></button></header>
 <main>${Hero()}${Work()}${Timeline()}${App()}${About()}${Contact()}</main>
 ${Footer()}${Jump()}
 <script>${js}</script>

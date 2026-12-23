@@ -54,12 +54,13 @@ main > .hero, main > .split, footer { position: relative; z-index: 1; }
 .mark { font-weight: 700; text-decoration: none; margin-right: auto; padding: .6rem 0; }
 .top nav { display: flex; gap: inherit; }
 .top nav a { position: relative; text-decoration: none; padding: .6rem 0; }
-.top nav a::before { /* a slip marks where you are */
-  content: ''; position: absolute; inset: .35rem -.5rem; z-index: -1; background: var(--canary); border-radius: 2px;
-  transform: rotate(-2deg) scaleX(0); transition: transform .3s cubic-bezier(.2, .9, .3, 1.2);
-}
+.top nav { position: relative; }
+.top nav a { z-index: 1; transition: color .25s; }
 .top nav a[aria-current] { color: var(--ink); }
-.top nav a[aria-current]::before { transform: rotate(-2deg); }
+.marker { /* a slip marks where you are */
+  position: absolute; left: -.5rem; top: .35rem; bottom: .35rem; padding-right: 1rem; box-sizing: content-box; background: var(--canary); border-radius: 2px;
+  opacity: 0; transition: transform .45s cubic-bezier(.3, 1.3, .5, 1), width .45s cubic-bezier(.3, 1.3, .5, 1), opacity .2s;
+}
 .top nav a:hover:not([aria-current]) { text-decoration: underline; }
 #go { font: 700 1rem/1 'Anek Latin', sans-serif; color: var(--white); background: none; border: 2px solid var(--line); border-radius: 3px; min-width: 2.75rem; height: 2.75rem; padding: .15rem .7rem 0; cursor: pointer; }
 #go:hover { border-color: var(--soft); }
@@ -110,13 +111,13 @@ main > .hero, main > .split, footer { position: relative; z-index: 1; }
 .me li span { color: var(--soft); }
 .me i { font-style: normal; }
 .me-copy > *, .me li { opacity: 0; transform: translateY(1.1rem); }
-.meeting .me { visibility: visible; opacity: 1; transition: opacity .3s .12s, visibility 0s; }
-.meeting .me img { clip-path: inset(0); transform: none; transition: clip-path .75s .28s cubic-bezier(.7, 0, .2, 1), transform 1.1s .28s cubic-bezier(.2, .8, .2, 1); }
-.meeting .me-copy > *, .meeting .me li { opacity: 1; transform: none; transition: opacity .4s, transform .55s cubic-bezier(.2, .9, .3, 1.1); transition-delay: .5s; }
-.meeting .me li:nth-child(1) { transition-delay: .58s; }
-.meeting .me li:nth-child(2) { transition-delay: .66s; }
-.meeting .me li:nth-child(3) { transition-delay: .74s; }
-.meeting .me li:nth-child(4) { transition-delay: .82s; }
+.meeting .me { visibility: visible; opacity: 1; transition: opacity .35s .3s, visibility 0s; }
+.meeting .me img { clip-path: inset(0); transform: none; transition: clip-path .75s .45s cubic-bezier(.7, 0, .2, 1), transform 1.1s .45s cubic-bezier(.2, .8, .2, 1); }
+.meeting .me-copy > *, .meeting .me li { opacity: 1; transform: none; transition: opacity .4s, transform .55s cubic-bezier(.2, .9, .3, 1.1); transition-delay: .66s; }
+.meeting .me li:nth-child(1) { transition-delay: .74s; }
+.meeting .me li:nth-child(2) { transition-delay: .82s; }
+.meeting .me li:nth-child(3) { transition-delay: .9s; }
+.meeting .me li:nth-child(4) { transition-delay: .98s; }
 
 /* Text beside a stage the paper fills */
 .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); gap: clamp(2rem, 5vw, 5.5rem); padding: clamp(5rem, 14vh, 9rem) var(--pad); }
@@ -171,8 +172,14 @@ main > .hero, main > .split, footer { position: relative; z-index: 1; }
 /* First sight: headings are uncovered, list lines are dealt in */
 .js h2 { clip-path: inset(-10% 0 110% 0); transform: translateY(.35em); transition: clip-path .7s cubic-bezier(.2, .8, .2, 1), transform .7s cubic-bezier(.2, .8, .2, 1); }
 .js h2.in { clip-path: inset(-10% -5% -15% 0); transform: none; }
-.js .facts li, .js .jobs li, .js .tools dl > div { opacity: 0; transform: translateX(-1.2rem); transition: opacity .45s, transform .5s cubic-bezier(.2, .9, .3, 1.1); }
-.js .facts .in, .js .jobs .in, .js .tools dl > .in { opacity: 1; transform: none; }
+.facts li, .jobs li { position: relative; }
+.js .facts li, .js .jobs li { border-color: #0000; }
+.js .facts { border-color: #0000; }
+.js .facts li::after, .js .jobs li::after { content: ''; position: absolute; left: 0; right: 0; top: -1px; height: 1px; background: var(--line); transform: scaleX(0); transform-origin: 0; transition: transform .8s cubic-bezier(.2, .8, .2, 1); }
+.js :is(.facts, .jobs) .in::after { transform: none; }
+.js :is(.facts, .jobs) li > *, .js .facts li, .js .tools dl > div { opacity: 0; transition: opacity .5s .15s, transform .55s .1s cubic-bezier(.2, .8, .2, 1); }
+.js :is(.facts, .jobs) .in > *, .js .facts .in, .js .tools dl > .in { opacity: 1; transform: none; }
+.js .facts li, .js .tools dl > div { transform: translateY(.7rem); }
 
 /* About: a sheet of the canary copy laid over the desk */
 .about { position: relative; z-index: 2; background: var(--canary); color: var(--ink); padding: clamp(4rem, 12vh, 8rem) var(--pad); }
@@ -182,13 +189,23 @@ main > .hero, main > .split, footer { position: relative; z-index: 1; }
 .about .degree { font-size: 1.125rem; }
 
 /* Three jobs, three steps up */
-.stairs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; height: 21rem; }
+.stairs { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; height: 21rem; }
 .stairs li { background: var(--ink); color: var(--white); padding: 1rem 1.1rem; transform-origin: bottom; }
 .stairs li:nth-child(1) { height: 38%; }
 .stairs li:nth-child(2) { height: 66%; background: var(--desk); }
 .stairs li:nth-child(3) { height: 100%; background: #14594e; }
 .stairs b { display: block; font-weight: 800; font-stretch: 78%; font-size: clamp(1.6rem, 3.2vw, 2.9rem); line-height: 1; margin-bottom: .3rem; }
 .stairs span { display: block; line-height: 1.25; }
+.stairs .hop { /* a slip that climbs with me */
+  position: absolute; left: 11%; bottom: 38%; width: 1.7rem; height: 2.2rem; padding: 0; background: linear-gradient(#10231fb0 0 0) 30% 18% / 45% 3px no-repeat, repeating-linear-gradient(#0000 0 6px, #10231f45 6px 8px) 50% 80% / 66% 45% no-repeat, #fff; border-radius: 1px; box-shadow: 3px 4px 0 #6b550055;
+}
+.js .stairs .hop { opacity: 0; transform: none; transition: none; }
+.js .stairs.in .hop { animation: climb 2.4s 1s forwards cubic-bezier(.4, 0, .6, 1); }
+@keyframes climb {
+  0% { left: 11%; bottom: 60%; opacity: 0; } 14%, 30% { left: 11%; bottom: 38%; opacity: 1; transform: none; }
+  40% { left: 28%; bottom: 84%; transform: rotate(190deg); } 50%, 64% { left: 45%; bottom: 66%; opacity: 1; transform: rotate(360deg); }
+  76% { left: 62%; bottom: 118%; transform: rotate(550deg); } 88% { left: 79%; bottom: 100%; transform: rotate(720deg); } 93% { left: 79%; bottom: 104%; transform: rotate(716deg); } 100% { left: 79%; bottom: 100%; opacity: 1; transform: rotate(720deg); }
+}
 .js .stairs li { transform: scaleY(0); transition: transform .7s cubic-bezier(.2, .9, .3, 1); }
 .js .stairs.in li { transform: none; }
 .js .stairs.in li:nth-child(2) { transition-delay: .18s; }
@@ -277,5 +294,6 @@ html:not(.js) .hero-name { position: static; display: block; width: auto; height
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
+  .js .stairs.in .hop { animation: none; opacity: 1; left: 79%; bottom: 100%; }
   *, ::before, ::after { animation-duration: .01ms !important; transition-duration: .01ms !important; transition-delay: 0s !important; }
 }
