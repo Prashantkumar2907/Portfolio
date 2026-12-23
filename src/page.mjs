@@ -1,5 +1,5 @@
 // The page, as small reusable pieces filled from content.mjs.
-import { app, claims, degree, jobs, roles, site, tools, topics } from './content.mjs';
+import { app, claims, degree, form, jobs, roles, site, tools, topics } from './content.mjs';
 
 const each = (list, fn) => list.map(fn).join('\n');
 const span = (r) => `${r.from} to ${r.to}`;
@@ -10,10 +10,10 @@ const Link = (label, href, extra = '') => `<a class="btn ghost" href="${href}"${
 const Facts = (list) => `<ul class="facts">${each(list, ([k, v]) => `<li><b>${k}:</b> ${v}</li>`)}</ul>`;
 
 // Text beside a stage that the paper fills
-const Split = ({ id, scene, title, lede, body, flip }) => `
+const Split = ({ id, scene, title, lede, body, flip, stage = '' }) => `
 <section class="split${flip ? ' flip' : ''}" id="${id}" data-scene="${scene}">
   <div class="copy"><h2>${title}</h2><p class="lede">${lede}</p>${body}</div>
-  <div class="stage-wrap"><div class="stage"></div></div>
+  <div class="stage-wrap"><div class="stage">${stage}</div></div>
 </section>`;
 
 const Head = () => {
@@ -66,16 +66,19 @@ const Hero = () => `
   </div>
 </section>`;
 
+const Sheet = () => `<div class="sheet" aria-hidden="true"><p>Claim form <span>made up</span></p>
+  <dl>${each(form, ([k, v, fixed]) => `<div${fixed ? ' class="off"' : ''}><dt>${k}</dt><dd>${v}</dd>${fixed ? `<dd class="fixed">${fixed}</dd>` : ''}</div>`)}</dl></div>`;
+
 const Work = () => Split({
-  id: 'work', scene: 'claims', title: 'Claims arrive messy. They leave filed.',
-  lede: "DentalX is an AI platform that automates healthcare claims. I've been building it since February 2026.",
-  body: `<div class="try">${Button('Send a messy claim through', 'claim')}
-    <p id="claim-log" role="status">Made-up claims, real idea: agents check each one, fix what they can and pass the rest to a person.</p></div>${Facts(claims)}`,
+  id: 'work', scene: 'pile', stage: Sheet(), title: 'We checked every field by hand. Now AI does it.',
+  lede: 'People used to go through every claim form field by field. I designed a team of AI agents that checks them now, corrects what it can and passes the unclear ones to a person.',
+  body: `<div class="try"><div class="row" role="group" aria-label="How a claim form gets checked"><button class="btn" id="by-hand" type="button" aria-pressed="true">By hand</button><button class="btn" id="by-ai" type="button" aria-pressed="false">With AI</button></div>
+    <p id="claim-log" role="status"></p></div>${Facts(claims)}`,
 });
 
 const Timeline = () => Split({
-  id: 'timeline', scene: 'years', flip: true, title: 'Five client platforms, one slip a day.',
-  lede: 'Each row is a month and each colour is a client. <span class="hint">Point at any slip to see which day it was.</span>',
+  id: 'timeline', scene: 'years', flip: true, title: 'Five products, one slip a day.',
+  lede: 'Each row is a month and each colour is a kind of work. <span class="hint">Point at any slip to see which day it was.</span>',
   body: `<ol class="jobs">${each(jobs, (j, k) => `<li data-job="${k}" class="${j.ink}"><h3>${j.name}</h3><p class="when">${j.when}</p><p>${j.text}</p></li>`)}</ol>`,
 });
 
@@ -91,7 +94,7 @@ const About = () => `
   <div class="about-in">
     <div>
       <h2>From intern to <span class="nb">SDE-2</span> in 21 months.</h2>
-      <p>I joined StackPro as an intern in my last year of college and have worked on five client platforms since. Lately that means AI agents, and the backends that keep them fed.</p>
+      <p>I joined StackPro as an intern in my last year of college and have worked on five products since. Lately that means AI agents, and the backends that keep them fed.</p>
       <p class="degree"><b>${degree.title}</b><br>${span(degree)}, ${degree.note}</p>
     </div>
     <ol class="stairs">${each([...roles].reverse(), (r) => `<li><b>${r.short}</b><span>${span(r)}</span></li>`)}</ol>
@@ -119,7 +122,7 @@ const Contact = () => Split({
 
 // Press / to jump anywhere. On a phone the same list is the menu.
 const goto = [
-  ['See my work on claims', '#work', 'dentalx projects ai agents'], ['Timeline of client platforms', '#timeline', 'experience cyborgintell saishiko casex projects'],
+  ['How AI took over the checking', '#work', 'work projects ai agents claims'], ['Timeline of what I built', '#timeline', 'experience projects surveys workflow'],
   ['Bharat Briefs, my app', '#app', 'projects news android'], ['About me and my skills', '#about', 'stack tools education'], ['Send me a note', '#contact', 'email hire message'],
   ['Download my résumé', site.resume, 'cv resume pdf'], ['LinkedIn', site.linkedin, 'profile'], ['GitHub', site.github, 'code'],
 ];

@@ -127,6 +127,31 @@ main > .hero, main > .split, footer { position: relative; z-index: 1; }
 .facts b { font-weight: 700; color: var(--canary); }
 .try { margin-top: 1.6rem; }
 .try p { margin-top: .8rem; min-height: 3em; color: var(--soft); }
+.try [aria-pressed=false] { background: none; color: var(--white); border-color: var(--soft); }
+
+/* The form being checked */
+.sheet { position: absolute; inset: 0; margin: auto; width: min(27rem, 88%); height: fit-content; background: var(--white); color: var(--ink); padding: 1.3rem 1.5rem 1.5rem; border-radius: 2px; box-shadow: .5rem .7rem 0 #04201b66; transform: rotate(-1.2deg); transition: transform .7s cubic-bezier(.6, 0, .3, 1), opacity .3s .4s, visibility 0s .7s; }
+.sheet > p { font-weight: 800; font-stretch: 80%; font-size: 1.6rem; display: flex; justify-content: space-between; align-items: baseline; padding-bottom: .5rem; border-bottom: 3px solid var(--ink); }
+.sheet > p span { font-size: 1rem; font-weight: 400; font-stretch: 100%; }
+.sheet dl > div { position: relative; display: grid; grid-template-columns: minmax(0, 7.2rem) 1fr 1.6rem; align-items: center; min-height: 2.9rem; padding: .2rem .4rem 0; border-bottom: 1px solid #10231f33; transition: background .2s; }
+.sheet dt { color: #47605a; }
+.sheet dd { font-weight: 700; grid-area: 1 / 2; transition: opacity .25s; }
+.sheet .fixed { color: #0b6b4f; opacity: 0; white-space: nowrap; }
+.sheet .off:last-child .fixed { color: #a92510; }
+.sheet dl > div::after { content: ''; grid-area: 1 / 3; width: .55rem; height: 1rem; margin: -.3rem 0 0 .4rem; border: solid #0b6b4f; border-width: 0 3px 3px 0; transform: rotate(42deg) scale(0); transition: transform .25s cubic-bezier(.2, .9, .3, 1.6); }
+.sheet .now { background: var(--canary); }
+.sheet .ok::after, .scan dl > div::after { transform: rotate(42deg); }
+.scan dl > div::after { transition-delay: .9s; }
+.scan dl > .off::after { transition-delay: 2.2s; }
+.sheet .off.ok .fixed, .scan .fixed { opacity: 1; }
+.sheet .off.ok dd:not(.fixed), .scan .off dd:not(.fixed) { opacity: 0; }
+.scan .off dd { transition-delay: 2s; }
+.scan .off { animation: caught 1.6s .45s; }
+.sheet dl > .off:last-child::after { width: .95rem; height: .95rem; margin: 0 0 .2rem .2rem; border: 3px solid var(--stamp); border-radius: 50%; }
+.scan::before { content: ''; position: absolute; z-index: 1; left: -.6rem; right: -.6rem; height: .3rem; background: var(--stamp); animation: sweep .9s cubic-bezier(.5, 0, .5, 1) both; }
+.sheet.gone { transform: translateY(-34%) rotate(8deg) scale(.08); opacity: 0; visibility: hidden; }
+@keyframes sweep { from { top: 0; } 95% { opacity: 1; } to { top: 100%; opacity: 0; } }
+@keyframes caught { 0%, 100% { background: none; } 15%, 80% { background: #ff543655; } }
 .also { margin-top: 1.6rem; color: var(--soft); }
 .also b { color: var(--white); }
 

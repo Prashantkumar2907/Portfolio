@@ -7,7 +7,8 @@ $('[data-days]').textContent = `That makes ${desk.N.toLocaleString('en')} so far
 
 /* Which scene the paper plays, and which section the menu marks */
 const hero = $('.hero');
-const places = $$('[data-scene]').map((el) => ({ el, stage: $('.stage', el), words: $('.copy, .hero-copy', el) }));
+const places = $$('[data-scene]').map((el) => ({ el, scene: el.dataset.scene, stage: $('.stage', el), words: $('.copy, .hero-copy', el) }));
+const play = (id, scene) => { places.find((p) => p.el.id === id).scene = scene; pick(); };
 const links = $$('.top nav a');
 function pick() {
   const mid = innerHeight * .45;
@@ -17,7 +18,7 @@ function pick() {
     const d = Math.max(r.top - mid, mid - r.bottom, 0);
     if (d < near) { near = d; best = p; }
   }
-  if (best) desk.show(best.el === hero && meet.open ? 'frame' : best.el.dataset.scene, best.stage, best.words);
+  if (best) desk.show(best.scene, best.stage, best.words);
   const here = $$('main > section').findLast((s) => s.getBoundingClientRect().top < innerHeight * .5);
   for (const a of links) flag(a, 'aria-current', a.hash === `#${here?.id}`);
   desk.wake();
@@ -34,7 +35,7 @@ const meet = {
       this.open = open;
       who.setAttribute('aria-expanded', open);
       hero.classList.toggle('meeting', open);
-      desk.burst(); pick();
+      desk.burst(); play('top', open ? 'frame' : 'name');
     }, wait);
   },
 };
@@ -54,16 +55,47 @@ addEventListener('pointermove', (e) => desk.move(e.clientX, e.clientY), { passiv
 const seen = new IntersectionObserver((all) => all.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); seen.unobserve(e.target); } }), { rootMargin: '0px 0px -12% 0px' });
 $$('h2, .facts li, .jobs li, .stairs, .tools dl > div, .letter').forEach((el) => seen.observe(el));
 
-/* One claim at a time through the pipeline */
-const steps = {
-  fix: ['A messy claim comes in.', 'Check: something is missing.', 'Fix: corrected without anyone touching it.', 'Submit: on its way to the insurer.'],
-  person: ['Another messy claim comes in.', 'Check: this one is not clear cut.', 'A person takes a look and decides.', 'Submit: on its way to the insurer.'],
+/* The same claim form, checked by hand and then by AI */
+const sheet = $('.sheet'), rows = $$('.sheet dl > div'), said = $('#claim-log'), byHand = $('#by-hand'), byAi = $('#by-ai');
+const legs = {
+  fix: ['AI checks every field on the form.', 'It finds something wrong.', 'It corrects what it can.', 'The claim goes out.'],
+  person: ['AI checks every field on the form.', "It isn't sure about this one.", 'A person takes a look.', 'The claim goes out.'],
 };
-let way = 'person';
-$('#claim').onclick = () => {
+let way = 'person', clock = 0;
+const later = (fn, ms) => { clock = setTimeout(fn, ms); };
+const story = (ai) => {
+  clearTimeout(clock);
+  byHand.setAttribute('aria-pressed', !ai); byAi.setAttribute('aria-pressed', ai);
+  sheet.className = 'sheet';
+  rows.forEach((r) => r.classList.remove('now', 'ok'));
+};
+function hand(then) {
+  story(false);
+  play('work', 'pile');
+  said.textContent = 'By hand, someone reads one field, then the next, then the next.';
+  const next = (k) => {
+    rows[k - 1]?.classList.replace('now', 'ok');
+    if (k < rows.length) { rows[k].classList.add('now'); later(() => next(k + 1), 800); } else later(then || (() => hand()), 1300);
+  };
+  later(() => next(0), 500);
+}
+function ai() {
+  const again = places.find((p) => p.el.id === 'work').scene === 'claims';
+  story(true);
   way = way === 'fix' ? 'person' : 'fix';
-  desk.send(way, (w, leg) => { $('#claim-log').textContent = steps[w][leg] || 'Filed. Send another one.'; });
-};
+  const send = () => {
+    sheet.classList.add('gone'); play('work', 'claims');
+    desk.send(way, (w, leg) => { said.textContent = legs[w][leg] || 'These are made-up claims. Press With AI to send another.'; });
+  };
+  if (again) { send(); return; }
+  said.textContent = 'With AI, every field is checked together. It corrects a letter O to a zero, and sends the blank to a person.';
+  // a beat, so the form is seen as it came in
+  later(() => { sheet.classList.add('scan'); later(send, 4200); }, 700);
+}
+byHand.onclick = () => hand();
+byAi.onclick = ai;
+// Tell it once, the first time it is in view
+new IntersectionObserver(([e], o) => { if (e.isIntersecting) { o.disconnect(); hand(ai); } }, { threshold: .5 }).observe(sheet);
 
 /* Point at a platform to find its days, or at a day to find its platform */
 const jobs = $$('[data-job]');
@@ -133,7 +165,7 @@ const check = (n) => {
 const grow = () => { f.message.style.height = 'auto'; f.message.style.height = `${f.message.scrollHeight}px`; };
 form.addEventListener('input', (e) => { if (e.target.hasAttribute('aria-invalid')) check(e.target.name); if (e.target === f.message) grow(); });
 
-const byHand = (text) => {
+const instead = (text) => {
   const a = document.createElement('a');
   a.href = `mailto:${DATA.email}?subject=${encodeURIComponent(`Note from ${f.name.value}`)}&body=${encodeURIComponent(f.message.value)}`;
   a.textContent = 'Send it from your own email instead';
@@ -145,7 +177,7 @@ form.addEventListener('submit', async (e) => {
   const bad = Object.keys(wrong).filter((n) => !check(n));
   if (bad.length) { f[bad[0]].focus(); return; }
   if (f._hp.value) return;
-  if (!DATA.mail.SERVICE_ID) { byHand("I can't send this from here yet. "); return; }
+  if (!DATA.mail.SERVICE_ID) { instead("I can't send this from here yet. "); return; }
   const button = $('button', form);
   button.disabled = true; log.textContent = 'Sending your note.';
   const data = new FormData();
@@ -161,7 +193,7 @@ form.addEventListener('submit', async (e) => {
     log.textContent = "Your note is on its way. I'll reply within a day.";
     setTimeout(() => { form.reset(); form.classList.remove('sent'); button.disabled = false; }, 4200);
   } catch (err) {
-    byHand("That didn't send, and your note is still here. ");
+    instead("That didn't send, and your note is still here. ");
     // Opening the page with ?check shows the owner why.
     if (location.search === '?check') log.append(` (${err.message})`);
     button.disabled = false;

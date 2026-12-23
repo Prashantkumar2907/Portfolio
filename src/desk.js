@@ -145,6 +145,15 @@ const desk = (() => {
       });
     },
 
+    // A heap of forms around the one being checked
+    pile(w, h) {
+      const u = Math.min(1, w / 520);
+      slips.forEach((s) => {
+        const a = s.a * TAU, d = .5 + Math.sqrt(s.b) * .5;
+        put(s, w / 2 + Math.cos(a) * d * w * .5, h / 2 + Math.sin(a) * d * h * .47, 27 * u, 36 * u, (s.c - .5) * 3);
+      });
+    },
+
     claims(w, h) {
       const u = Math.min(1, w / 520);
       slips.forEach((s, k) => {
@@ -308,7 +317,7 @@ const desk = (() => {
         const row = (j.from.getFullYear() - 2024) * 12 + j.from.getMonth() - 8;
         ctx.globalAlpha = focus < 0 || focus === k ? 1 : .35;
         ctx.fillStyle = C[j.ink];
-        ctx.fillText(j.client, box.x, box.y + g.top + (row + .5) * g.ch + px * .08);
+        ctx.fillText(j.label, box.x, box.y + g.top + (row + .5) * g.ch + px * .08);
         ctx.fillStyle = C.soft; ctx.font = font(Math.max(12, px * .82), 400);
         ctx.fillText(j.from.toLocaleDateString('en', { month: 'short', year: 'numeric' }), box.x, box.y + g.top + (row + .5) * g.ch + px * 1.15);
         ctx.font = font(px);
